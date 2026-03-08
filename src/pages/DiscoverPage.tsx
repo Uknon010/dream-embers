@@ -160,19 +160,11 @@ export default function DiscoverPage() {
 
                   {/* Actions */}
                   <div className="flex gap-2 mt-auto pt-2 border-t border-border/20">
-                    <Button
-                      variant="gothic"
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => handleConnect(person.id)}
-                      disabled={connectingId === person.id}
-                    >
-                      {connectingId === person.id ? (
-                        <><div className="w-3 h-3 border border-primary-foreground/50 border-t-primary-foreground rounded-full animate-spin" /> Connecting...</>
-                      ) : (
-                        <><MessageCircle className="w-3 h-3" /> Message</>
-                      )}
-                    </Button>
+                    <Link to={`/messages/${person.name}`} className="flex-1">
+                      <Button variant="gothic" size="sm" className="w-full">
+                        <MessageCircle className="w-3 h-3 mr-1" /> Message
+                      </Button>
+                    </Link>
                     <Link to={`/profile/${person.name}`}>
                       <Button variant="gothic-outline" size="sm">
                         <User className="w-3 h-3" />
