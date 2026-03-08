@@ -1,43 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2, BookOpen } from "lucide-react";
+import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2, BookOpen, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
+import { supabase } from "@/integrations/supabase/client";
+import { SKILLS } from "@/lib/skillSystem";
+import { useAuth } from "@/contexts/AuthContext";
 
-const PEOPLE = [
-  {
-    id: 1, name: "stargazer_77", bio: "Philosopher by night, coder by day. I believe ideas should disturb you.",
-    interests: ["Philosophy", "Tech", "Late Night"], online: true, color: "hsl(270 40% 55%)",
-    skills: [{ name: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)", level: 14 }, { name: "Technology", emoji: "⚡", color: "hsl(200 50% 50%)", level: 9 }],
-  },
-  {
-    id: 2, name: "midnight_bloom", bio: "Lost in music and long books. Amateur poet, professional daydreamer.",
-    interests: ["Music", "Poetry", "Anime"], online: false, color: "hsl(220 50% 55%)",
-    skills: [{ name: "Music", emoji: "🎵", color: "hsl(220 50% 55%)", level: 17 }, { name: "Poetry", emoji: "📜", color: "hsl(350 40% 55%)", level: 11 }],
-  },
-  {
-    id: 3, name: "velvet_echo", bio: "Just here to have real conversations. No small talk, please.",
-    interests: ["Philosophy", "Gaming", "Tech"], online: true, color: "hsl(200 45% 50%)",
-    skills: [{ name: "Gaming", emoji: "🎮", color: "hsl(160 40% 45%)", level: 12 }, { name: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)", level: 7 }],
-  },
-  {
-    id: 4, name: "nocturn_e", bio: "Night owl. Anime fan. Overthinks everything.",
-    interests: ["Anime", "Late Night", "Music"], online: true, color: "hsl(330 40% 50%)",
-    skills: [{ name: "Anime", emoji: "✨", color: "hsl(330 40% 55%)", level: 20 }, { name: "Music", emoji: "🎵", color: "hsl(220 50% 55%)", level: 8 }],
-  },
-  {
-    id: 5, name: "solstice_x", bio: "Games are just interactive philosophy. Change my mind.",
-    interests: ["Gaming", "Philosophy", "Tech"], online: false, color: "hsl(160 40% 45%)",
-    skills: [{ name: "Gaming", emoji: "🎮", color: "hsl(160 40% 45%)", level: 16 }, { name: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)", level: 5 }],
-  },
-  {
-    id: 6, name: "vale_dusk", bio: "Slow mornings, slow conversations. Here for depth.",
-    interests: ["Coffee", "Music", "Poetry"], online: true, color: "hsl(30 40% 45%)",
-    skills: [{ name: "Literature", emoji: "📚", color: "hsl(240 35% 55%)", level: 6 }, { name: "Music", emoji: "🎵", color: "hsl(220 50% 55%)", level: 3 }],
-  },
-];
+type Profile = {
+  user_id: string;
+  username: string;
+  bio: string | null;
+  interests: string[] | null;
+};
+
+type UserSkill = {
+  user_id: string;
+  skill_name: string;
+  level: number;
+  xp: number;
+};
 
 const CONVERSATION_STARTERS = [
   "What's a piece of media that quietly changed how you see the world?",
@@ -60,13 +45,68 @@ const INTEREST_ICONS: Record<string, React.ComponentType<{ className?: string }>
   Technology: BookOpen,
 };
 
+const colorForUser = (userId: string) => {
+  const hues = [270, 220, 330, 250, 160, 200, 30, 15];
+  const idx = userId.charCodeAt(0) % hues.length;
+  return `hsl(${hues[idx]} 40% 55%)`;
+};
+
 export default function DiscoverPage() {
+  const { user } = useAuth();
   const [promptIndex, setPromptIndex] = useState(0);
-  const [shuffled, setShuffled] = useState(false);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [skillsMap, setSkillsMap] = useState<Map<string, UserSkill[]>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    loadPeople();
+  }, []);
+
+  const loadPeople = async () => {
+    setLoading(true);
+    // Load profiles (exclude current user)
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("user_id, username, bio, interests")
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (profileData && profileData.length > 0) {
+      const filtered = user
+        ? profileData.filter((p) => p.user_id !== user.id)
+        : profileData;
+      setProfiles(filtered);
+
+      // Load skills for all these users
+      const userIds = filtered.map((p) => p.user_id);
+      if (userIds.length > 0) {
+        const { data: skillsData } = await supabase
+          .from("user_skills")
+          .select("user_id, skill_name, level, xp")
+          .in("user_id", userIds)
+          .order("level", { ascending: false });
+
+        if (skillsData) {
+          const map = new Map<string, UserSkill[]>();
+          for (const s of skillsData) {
+            if (!map.has(s.user_id)) map.set(s.user_id, []);
+            map.get(s.user_id)!.push(s);
+          }
+          setSkillsMap(map);
+        }
+      }
+    }
+    setLoading(false);
+  };
 
   const nextPrompt = () => setPromptIndex((i) => (i + 1) % CONVERSATION_STARTERS.length);
 
-  const displayPeople = shuffled ? [...PEOPLE].sort(() => Math.random() - 0.5) : PEOPLE;
+  const filtered = profiles.filter((p) =>
+    !search ||
+    p.username.toLowerCase().includes(search.toLowerCase()) ||
+    (p.bio ?? "").toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <AppShell>
@@ -77,7 +117,7 @@ export default function DiscoverPage() {
           <p className="font-body text-muted-foreground">Wander. Stumble upon kindred spirits.</p>
         </div>
 
-        {/* Random Conversation Starter */}
+        {/* Conversation Starter */}
         <div className="glass rounded-2xl p-6 mb-10 border border-primary/15 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full -translate-y-20 translate-x-20" />
           <div className="relative">
@@ -101,65 +141,122 @@ export default function DiscoverPage() {
           </div>
         </div>
 
+        {/* Search */}
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search wanderers..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-muted/50 border-border/50 font-ui"
+          />
+        </div>
+
         {/* People Grid */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="font-display text-xl">Wanderers Online</h2>
-            <Button variant="gothic-outline" size="sm" onClick={() => setShuffled(!shuffled)}>
-              <Shuffle className="w-3 h-3 mr-1" /> Shuffle
+            <h2 className="font-display text-xl">Wanderers</h2>
+            <Button variant="gothic-outline" size="sm" onClick={loadPeople}>
+              <Shuffle className="w-3 h-3 mr-1" /> Refresh
             </Button>
           </div>
 
+          {loading && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="glass rounded-2xl p-5 animate-pulse">
+                  <div className="flex gap-3 mb-3">
+                    <div className="w-12 h-12 rounded-full bg-muted flex-shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 bg-muted rounded w-24" />
+                      <div className="h-3 bg-muted rounded w-16" />
+                    </div>
+                  </div>
+                  <div className="h-3 bg-muted rounded w-full mb-1" />
+                  <div className="h-3 bg-muted rounded w-3/4" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loading && filtered.length === 0 && (
+            <div className="text-center py-20 text-muted-foreground">
+              <Moon className="w-10 h-10 mx-auto mb-4 opacity-30" />
+              <p className="font-body">{search ? "No wanderers match your search." : "No wanderers here yet. Be the first!"}</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {displayPeople.map((person) => {
-              const highestSkillLevel = person.skills.length > 0 ? Math.max(...person.skills.map((s) => s.level)) : 1;
+            {filtered.map((person) => {
+              const skills = skillsMap.get(person.user_id) ?? [];
+              const highestSkillLevel = skills.length > 0 ? Math.max(...skills.map((s) => s.level)) : 1;
+              const color = colorForUser(person.user_id);
               return (
-                <div key={person.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-3">
+                <div key={person.user_id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-3">
                   {/* Profile */}
                   <div className="flex items-start gap-3">
                     <div
-                      className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0 relative"
-                      style={{ backgroundColor: `${person.color}20`, color: person.color, border: `1px solid ${person.color}30` }}
+                      className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0"
+                      style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
                     >
-                      {person.name[0].toUpperCase()}
-                      {person.online && (
-                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-500 border-2 border-background" />
-                      )}
+                      {person.username[0].toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-ui text-sm font-medium">{person.name}</p>
-                        <TierBanner highestLevel={highestSkillLevel} username={person.name} size="sm" />
+                        <p className="font-ui text-sm font-medium">{person.username}</p>
+                        {skills.length > 0 && (
+                          <TierBanner highestLevel={highestSkillLevel} username={person.username} size="sm" />
+                        )}
                       </div>
-                      <p className="font-ui text-xs text-muted-foreground mt-0.5">{person.online ? "Online now" : "Recently active"}</p>
+                      {person.interests && person.interests.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {person.interests.slice(0, 3).map((interest) => {
+                            const Icon = INTEREST_ICONS[interest] ?? Sparkles;
+                            return (
+                              <span key={interest} className="flex items-center gap-0.5 font-ui text-[10px] text-muted-foreground capitalize">
+                                <Icon className="w-2.5 h-2.5" />
+                                {interest}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   {/* Bio */}
-                  <p className="font-body text-sm text-muted-foreground leading-relaxed">{person.bio}</p>
+                  {person.bio && (
+                    <p className="font-body text-sm text-muted-foreground leading-relaxed line-clamp-2">{person.bio}</p>
+                  )}
 
                   {/* Skill badges */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {person.skills.map((skill) => (
-                      <SkillBadge
-                        key={skill.name}
-                        skillName={skill.name}
-                        skillEmoji={skill.emoji}
-                        skillColor={skill.color}
-                        level={skill.level}
-                        size="sm"
-                      />
-                    ))}
-                  </div>
+                  {skills.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {skills.slice(0, 3).map((skill) => {
+                        const skillDef = SKILLS.find((s) => s.name === skill.skill_name);
+                        if (!skillDef) return null;
+                        return (
+                          <SkillBadge
+                            key={skill.skill_name}
+                            skillName={skillDef.label}
+                            skillEmoji={skillDef.emoji}
+                            skillColor={skillDef.color}
+                            level={skill.level}
+                            size="sm"
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Actions */}
                   <div className="flex gap-2 mt-auto pt-2 border-t border-border/20">
-                    <Link to={`/messages/${person.name}`} className="flex-1">
+                    <Link to={`/messages/${person.username}`} className="flex-1">
                       <Button variant="gothic" size="sm" className="w-full">
                         <MessageCircle className="w-3 h-3 mr-1" /> Message
                       </Button>
                     </Link>
-                    <Link to={`/profile/${person.name}`}>
+                    <Link to={`/profile/${person.username}`}>
                       <Button variant="gothic-outline" size="sm">
                         <User className="w-3 h-3" />
                       </Button>
@@ -176,9 +273,19 @@ export default function DiscoverPage() {
           <Compass className="w-8 h-8 text-primary mx-auto mb-3 animate-float" />
           <h3 className="font-display text-lg mb-2">Random Encounter</h3>
           <p className="font-body text-sm text-muted-foreground mb-4">
-            Match with a random online user. Start a conversation, see where it goes.
+            Match with a random wanderer. See where the conversation goes.
           </p>
-          <Button variant="gothic" size="default">
+          <Button
+            variant="gothic"
+            size="default"
+            onClick={() => {
+              if (filtered.length > 0) {
+                const random = filtered[Math.floor(Math.random() * filtered.length)];
+                window.location.href = `/messages/${random.username}`;
+              }
+            }}
+            disabled={filtered.length === 0}
+          >
             <Shuffle className="w-4 h-4 mr-2" />
             Random Match
           </Button>

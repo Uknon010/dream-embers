@@ -75,7 +75,6 @@ function DMConversation({ username }: { username: string }) {
           (msg.sender_id === otherUser.id && msg.receiver_id === user.id);
         if (isRelevant) {
           setMessages((prev) => [...prev, msg]);
-          // Mark as read if we're the receiver
           if (msg.receiver_id === user.id) {
             supabase.from("direct_messages").update({ read: true }).eq("id", msg.id);
           }
@@ -89,7 +88,6 @@ function DMConversation({ username }: { username: string }) {
     if (!user) return;
     setLoading(true);
 
-    // Get other user's profile
     const { data: profileData } = await supabase
       .from("profiles")
       .select("user_id, username")
@@ -102,7 +100,6 @@ function DMConversation({ username }: { username: string }) {
     }
     setOtherUser({ id: profileData.user_id, username: profileData.username });
 
-    // Load messages
     const { data } = await supabase
       .from("direct_messages")
       .select("*")
@@ -114,7 +111,6 @@ function DMConversation({ username }: { username: string }) {
 
     if (data) {
       setMessages(data);
-      // Mark unread as read
       const unread = data.filter((m) => m.receiver_id === user.id && !m.read).map((m) => m.id);
       if (unread.length) {
         await supabase.from("direct_messages").update({ read: true }).in("id", unread);
@@ -285,14 +281,18 @@ function DMInbox() {
     if (data) {
       // Group by conversation partner
       const convMap = new Map<string, Conversation>();
+      const partnerIdSet = new Set<string>();
+
       for (const msg of data) {
         const otherId = msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
-        const otherUsername = msg.sender_id === user.id ? "them" : msg.sender_username;
+        partnerIdSet.add(otherId);
         if (!convMap.has(otherId)) {
-          const unread = data.filter((m) => m.sender_id === otherId && m.receiver_id === user.id && !m.read).length;
+          const unread = data.filter(
+            (m) => m.sender_id === otherId && m.receiver_id === user.id && !m.read
+          ).length;
           convMap.set(otherId, {
             otherUserId: otherId,
-            otherUsername,
+            otherUsername: "...", // resolve below
             lastMessage: msg.content,
             lastTime: msg.created_at,
             unread,
@@ -300,8 +300,8 @@ function DMInbox() {
         }
       }
 
-      // Fetch usernames for receivers
-      const partnerIds = Array.from(convMap.keys());
+      // Fetch usernames for all partners
+      const partnerIds = Array.from(partnerIdSet);
       if (partnerIds.length > 0) {
         const { data: profiles } = await supabase
           .from("profiles")
@@ -315,7 +315,7 @@ function DMInbox() {
         }
       }
 
-      setConversations(Array.from(convMap.values()));
+      setConversations(Array.from(convMap.values()).filter((c) => c.otherUsername !== "..."));
     }
     setLoading(false);
   };
@@ -386,7 +386,7 @@ function DMInbox() {
   );
 }
 
-// --- Main Export: routes to inbox or conversation ---
+// --- Main Export ---
 export default function DMPage() {
   const { username } = useParams<{ username?: string }>();
 
