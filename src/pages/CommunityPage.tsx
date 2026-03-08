@@ -1,107 +1,110 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Heart, MessageCircle, Share, MoreHorizontal, PenLine, Sparkles, TrendingUp, Clock, Moon } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
-const POSTS = [
-  {
-    id: 1,
-    author: "midnight_bloom",
-    avatar: "M",
-    color: "hsl(220 50% 55%)",
-    time: "2h ago",
-    content: "There's something deeply comforting about the way music can make you feel understood by a stranger who lived a century ago. Mozart knew.",
-    likes: 47,
-    comments: 12,
-    liked: false,
-    tags: ["music", "thoughts"],
-  },
-  {
-    id: 2,
-    author: "stargazer_77",
-    avatar: "S",
-    color: "hsl(270 40% 55%)",
-    time: "4h ago",
-    content: "Question for the community: Do you think it's possible to truly understand someone's inner world, or are we all fundamentally alone in our experience?",
-    likes: 83,
-    comments: 29,
-    liked: false,
-    tags: ["philosophy", "question"],
-  },
-  {
-    id: 3,
-    author: "drifting_soul",
-    avatar: "D",
-    color: "hsl(160 40% 45%)",
-    time: "6h ago",
-    content: "Just finished re-watching Neon Genesis Evangelion for the 4th time. The ending still wrecks me. Some art just refuses to let you go.",
-    likes: 61,
-    comments: 18,
-    liked: true,
-    tags: ["anime"],
-  },
-  {
-    id: 4,
-    author: "nocturn_e",
-    avatar: "N",
-    color: "hsl(330 40% 50%)",
-    time: "8h ago",
-    content: "The best conversations I've ever had happened between midnight and 3am with near strangers. There's something about that hour that strips away pretense.",
-    likes: 129,
-    comments: 34,
-    liked: false,
-    tags: ["late-night", "thoughts"],
-  },
-  {
-    id: 5,
-    author: "velvet_echo",
-    avatar: "V",
-    color: "hsl(200 45% 50%)",
-    time: "1d ago",
-    content: "Daily reminder: you're allowed to have an unproductive day. Rest is not laziness. The world will still be here tomorrow.",
-    likes: 218,
-    comments: 9,
-    liked: false,
-    tags: ["wellness"],
-  },
-];
-
-const DAILY_PROMPT = {
-  question: "What's one small thing that brought you unexpected joy this week?",
-  responses: 142,
+type Post = {
+  id: string;
+  user_id: string;
+  username: string;
+  content: string;
+  tags: string[];
+  like_count: number;
+  comment_count: number;
+  created_at: string;
+  liked?: boolean;
 };
 
+const colorForUser = (userId: string) => {
+  const hues = [270, 220, 330, 250, 160, 200, 30, 15];
+  const idx = (userId.charCodeAt(0) + userId.charCodeAt(1)) % hues.length;
+  return `hsl(${hues[idx]} 40% 55%)`;
+};
+
+const timeAgo = (dateStr: string) => {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  if (diff < 60000) return "just now";
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+  return `${Math.floor(diff / 86400000)}d ago`;
+};
+
+const DAILY_PROMPT = "What's one small thing that brought you unexpected joy this week?";
+
 export default function CommunityPage() {
-  const [posts, setPosts] = useState(POSTS);
+  const { user, profile } = useAuth();
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [newPost, setNewPost] = useState("");
   const [composing, setComposing] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"community" | "trending" | "recent">("community");
 
-  const toggleLike = (id: number) => {
-    setPosts(posts.map((p) =>
-      p.id === id ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p
-    ));
+  useEffect(() => {
+    loadPosts();
+    if (user) loadLikes();
+  }, [user]);
+
+  const loadPosts = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("posts")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (data) setPosts(data);
+    setLoading(false);
   };
 
-  const submitPost = () => {
-    if (!newPost.trim()) return;
-    const post = {
-      id: Date.now(),
-      author: "You",
-      avatar: "Y",
-      color: "hsl(250 45% 60%)",
-      time: "just now",
-      content: newPost.trim(),
-      likes: 0,
-      comments: 0,
-      liked: false,
-      tags: [],
-    };
-    setPosts([post, ...posts]);
-    setNewPost("");
-    setComposing(false);
+  const loadLikes = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("post_likes")
+      .select("post_id")
+      .eq("user_id", user.id);
+    if (data) setLikedIds(new Set(data.map((l) => l.post_id)));
   };
+
+  const toggleLike = async (post: Post) => {
+    if (!user) return;
+    const liked = likedIds.has(post.id);
+    if (liked) {
+      await supabase.from("post_likes").delete().eq("post_id", post.id).eq("user_id", user.id);
+      await supabase.from("posts").update({ like_count: Math.max(0, post.like_count - 1) }).eq("id", post.id);
+      setLikedIds((s) => { const n = new Set(s); n.delete(post.id); return n; });
+      setPosts((ps) => ps.map((p) => p.id === post.id ? { ...p, like_count: Math.max(0, p.like_count - 1) } : p));
+    } else {
+      await supabase.from("post_likes").insert({ post_id: post.id, user_id: user.id });
+      await supabase.from("posts").update({ like_count: post.like_count + 1 }).eq("id", post.id);
+      setLikedIds((s) => new Set(s).add(post.id));
+      setPosts((ps) => ps.map((p) => p.id === post.id ? { ...p, like_count: p.like_count + 1 } : p));
+    }
+  };
+
+  const submitPost = async () => {
+    if (!newPost.trim() || !user) return;
+    const username = profile?.username ?? user.email?.split("@")[0] ?? "wanderer";
+    const { data, error } = await supabase.from("posts").insert({
+      user_id: user.id,
+      username,
+      content: newPost.trim(),
+      tags: [],
+    }).select().single();
+    if (!error && data) {
+      setPosts([data, ...posts]);
+      setNewPost("");
+      setComposing(false);
+    }
+  };
+
+  const sortedPosts = activeTab === "trending"
+    ? [...posts].sort((a, b) => b.like_count - a.like_count)
+    : activeTab === "recent"
+    ? [...posts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    : posts;
 
   return (
     <AppShell>
@@ -118,10 +121,10 @@ export default function CommunityPage() {
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="font-ui text-xs uppercase tracking-widest text-primary">Daily Prompt</span>
           </div>
-          <p className="font-body text-base mb-3 leading-relaxed">"{DAILY_PROMPT.question}"</p>
+          <p className="font-body text-base mb-3 leading-relaxed">"{DAILY_PROMPT}"</p>
           <div className="flex items-center justify-between">
-            <span className="font-ui text-xs text-muted-foreground">{DAILY_PROMPT.responses} responses</span>
-            <Button variant="gothic-outline" size="sm" onClick={() => { setComposing(true); setNewPost(DAILY_PROMPT.question + "\n\n"); }}>
+            <span className="font-ui text-xs text-muted-foreground">{posts.length} voices today</span>
+            <Button variant="gothic-outline" size="sm" onClick={() => { setComposing(true); setNewPost(DAILY_PROMPT + "\n\n"); }}>
               Respond
             </Button>
           </div>
@@ -141,12 +144,12 @@ export default function CommunityPage() {
               <Button variant="gothic-ghost" size="sm" onClick={() => { setComposing(false); setNewPost(""); }}>
                 Cancel
               </Button>
-              <Button variant="gothic" size="sm" onClick={submitPost} disabled={!newPost.trim()}>
+              <Button variant="gothic" size="sm" onClick={submitPost} disabled={!newPost.trim() || !user}>
                 Post to Board
               </Button>
             </div>
           </div>
-        ) : (
+        ) : user ? (
           <button
             onClick={() => setComposing(true)}
             className="w-full glass rounded-2xl p-4 mb-6 flex items-center gap-3 text-left hover:glow-border transition-all duration-300"
@@ -156,7 +159,7 @@ export default function CommunityPage() {
             </div>
             <span className="font-body text-muted-foreground">Share something with the community...</span>
           </button>
-        )}
+        ) : null}
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 glass rounded-xl p-1">
@@ -181,64 +184,75 @@ export default function CommunityPage() {
         </div>
 
         {/* Posts */}
-        <div className="space-y-4">
-          {posts.map((post) => (
-            <div key={post.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
-              {/* Author */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs font-semibold"
-                    style={{ backgroundColor: `${post.color}20`, color: post.color, border: `1px solid ${post.color}30` }}
-                  >
-                    {post.avatar}
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="glass rounded-2xl p-5 animate-pulse">
+                <div className="h-4 bg-muted rounded w-24 mb-3" />
+                <div className="h-3 bg-muted rounded w-full mb-2" />
+                <div className="h-3 bg-muted rounded w-3/4" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {sortedPosts.map((post) => {
+              const color = colorForUser(post.user_id);
+              const liked = likedIds.has(post.id);
+              return (
+                <div key={post.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs font-semibold"
+                        style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
+                      >
+                        {post.username[0].toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="font-ui text-sm font-medium">{post.username}</p>
+                        <p className="font-ui text-xs text-muted-foreground">{timeAgo(post.created_at)}</p>
+                      </div>
+                    </div>
+                    <Button variant="gothic-ghost" size="icon-sm">
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
                   </div>
-                  <div>
-                    <p className="font-ui text-sm font-medium">{post.author}</p>
-                    <p className="font-ui text-xs text-muted-foreground">{post.time}</p>
+                  <p className="font-body text-base leading-relaxed mb-4">{post.content}</p>
+                  {post.tags.length > 0 && (
+                    <div className="flex gap-2 flex-wrap mb-4">
+                      {post.tags.map((tag) => (
+                        <span key={tag} className="font-ui text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">#{tag}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-4 pt-3 border-t border-border/20">
+                    <button
+                      onClick={() => toggleLike(post)}
+                      className={`flex items-center gap-1.5 font-ui text-xs transition-colors ${liked ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                      <Heart className={`w-4 h-4 ${liked ? "fill-accent text-accent" : ""}`} />
+                      {post.like_count}
+                    </button>
+                    <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors">
+                      <MessageCircle className="w-4 h-4" />
+                      {post.comment_count}
+                    </button>
+                    <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto">
+                      <Share className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-                <Button variant="gothic-ghost" size="icon-sm">
-                  <MoreHorizontal className="w-4 h-4" />
-                </Button>
+              );
+            })}
+            {sortedPosts.length === 0 && (
+              <div className="text-center py-20 text-muted-foreground">
+                <Moon className="w-10 h-10 mx-auto mb-4 opacity-30 animate-float" />
+                <p className="font-body">The board is quiet. Be the first to speak.</p>
               </div>
-
-              {/* Content */}
-              <p className="font-body text-base leading-relaxed mb-4">{post.content}</p>
-
-              {/* Tags */}
-              {post.tags.length > 0 && (
-                <div className="flex gap-2 flex-wrap mb-4">
-                  {post.tags.map((tag) => (
-                    <span key={tag} className="font-ui text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Actions */}
-              <div className="flex items-center gap-4 pt-3 border-t border-border/20">
-                <button
-                  onClick={() => toggleLike(post.id)}
-                  className={`flex items-center gap-1.5 font-ui text-xs transition-colors ${
-                    post.liked ? "text-accent" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Heart className={`w-4 h-4 ${post.liked ? "fill-accent" : ""}`} />
-                  {post.likes}
-                </button>
-                <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors">
-                  <MessageCircle className="w-4 h-4" />
-                  {post.comments}
-                </button>
-                <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto">
-                  <Share className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </AppShell>
   );
