@@ -199,7 +199,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
               variant="gothic"
               className="w-full"
               size="lg"
-              disabled={loading}
+              disabled={loading || googleLoading}
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
                 </span>
               ) : (
                 <>
-                  <Moon className="w-4 h-4" />
+                  <Sparkles className="w-4 h-4" />
                   {mode === "login" ? "Sign In" : "Create Account"}
                 </>
               )}
