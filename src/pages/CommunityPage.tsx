@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Heart, MessageCircle, Share, MoreHorizontal, PenLine, Sparkles, TrendingUp, Clock, Moon } from "lucide-react";
+import { Heart, MessageCircle, Share, MoreHorizontal, PenLine, Sparkles, TrendingUp, Clock, Moon, ChevronDown, ChevronUp, Send, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { Link } from "react-router-dom";
 
 type Post = {
   id: string;
@@ -15,7 +17,15 @@ type Post = {
   like_count: number;
   comment_count: number;
   created_at: string;
-  liked?: boolean;
+};
+
+type Comment = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  username: string;
+  content: string;
+  created_at: string;
 };
 
 const colorForUser = (userId: string) => {
@@ -32,21 +42,37 @@ const timeAgo = (dateStr: string) => {
   return `${Math.floor(diff / 86400000)}d ago`;
 };
 
-const DAILY_PROMPT = "What's one small thing that brought you unexpected joy this week?";
+const FALLBACK_PROMPT = "What's one small thing that brought you unexpected joy this week?";
 
 export default function CommunityPage() {
   const { user, profile } = useAuth();
+  const { toast } = useToast();
   const [posts, setPosts] = useState<Post[]>([]);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [newPost, setNewPost] = useState("");
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"community" | "trending" | "recent">("community");
+  const [dailyPrompt, setDailyPrompt] = useState(FALLBACK_PROMPT);
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const [comments, setComments] = useState<Record<string, Comment[]>>({});
 
   useEffect(() => {
     loadPosts();
+    loadDailyPrompt();
     if (user) loadLikes();
   }, [user]);
+
+  const loadDailyPrompt = async () => {
+    const today = new Date().toISOString().split("T")[0];
+    const { data } = await supabase
+      .from("prompts")
+      .select("question")
+      .eq("active_date", today)
+      .maybeSingle();
+    if (data?.question) setDailyPrompt(data.question);
+  };
 
   const loadPosts = async () => {
     setLoading(true);
@@ -97,6 +123,48 @@ export default function CommunityPage() {
       setPosts([data, ...posts]);
       setNewPost("");
       setComposing(false);
+      toast({ title: "Posted ✨" });
+    }
+  };
+
+  const deletePost = async (postId: string) => {
+    await supabase.from("posts").delete().eq("id", postId);
+    setPosts((ps) => ps.filter((p) => p.id !== postId));
+    toast({ title: "Post deleted" });
+  };
+
+  const toggleComments = async (postId: string) => {
+    const isOpen = expandedComments.has(postId);
+    if (isOpen) {
+      setExpandedComments((s) => { const n = new Set(s); n.delete(postId); return n; });
+    } else {
+      setExpandedComments((s) => new Set(s).add(postId));
+      if (!comments[postId]) {
+        const { data } = await supabase
+          .from("post_comments")
+          .select("*")
+          .eq("post_id", postId)
+          .order("created_at", { ascending: true });
+        if (data) setComments((c) => ({ ...c, [postId]: data }));
+      }
+    }
+  };
+
+  const submitComment = async (postId: string) => {
+    const content = (commentInputs[postId] ?? "").trim();
+    if (!content || !user) return;
+    const username = profile?.username ?? user.email?.split("@")[0] ?? "wanderer";
+    const { data, error } = await supabase.from("post_comments").insert({
+      post_id: postId,
+      user_id: user.id,
+      username,
+      content,
+    }).select().single();
+    if (!error && data) {
+      setComments((c) => ({ ...c, [postId]: [...(c[postId] ?? []), data] }));
+      setCommentInputs((ci) => ({ ...ci, [postId]: "" }));
+      setPosts((ps) => ps.map((p) => p.id === postId ? { ...p, comment_count: p.comment_count + 1 } : p));
+      await supabase.from("posts").update({ comment_count: (posts.find(p => p.id === postId)?.comment_count ?? 0) + 1 }).eq("id", postId);
     }
   };
 
@@ -121,10 +189,10 @@ export default function CommunityPage() {
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="font-ui text-xs uppercase tracking-widest text-primary">Daily Prompt</span>
           </div>
-          <p className="font-body text-base mb-3 leading-relaxed">"{DAILY_PROMPT}"</p>
+          <p className="font-body text-base mb-3 leading-relaxed">"{dailyPrompt}"</p>
           <div className="flex items-center justify-between">
             <span className="font-ui text-xs text-muted-foreground">{posts.length} voices today</span>
-            <Button variant="gothic-outline" size="sm" onClick={() => { setComposing(true); setNewPost(DAILY_PROMPT + "\n\n"); }}>
+            <Button variant="gothic-outline" size="sm" onClick={() => { setComposing(true); setNewPost(dailyPrompt + "\n\n"); }}>
               Respond
             </Button>
           </div>
@@ -159,7 +227,13 @@ export default function CommunityPage() {
             </div>
             <span className="font-body text-muted-foreground">Share something with the community...</span>
           </button>
-        ) : null}
+        ) : (
+          <div className="glass rounded-2xl p-4 mb-6 text-center">
+            <p className="font-body text-sm text-muted-foreground">
+              <Link to="/login" className="text-primary hover:underline">Sign in</Link> to post to the board.
+            </p>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 glass rounded-xl p-1">
@@ -199,27 +273,42 @@ export default function CommunityPage() {
             {sortedPosts.map((post) => {
               const color = colorForUser(post.user_id);
               const liked = likedIds.has(post.id);
+              const commentsOpen = expandedComments.has(post.id);
+              const postComments = comments[post.id] ?? [];
+              const isMyPost = user?.id === post.user_id;
+
               return (
                 <div key={post.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs font-semibold"
-                        style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
-                      >
-                        {post.username[0].toUpperCase()}
-                      </div>
+                      <Link to={`/profile/${post.username}`}>
+                        <div
+                          className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs font-semibold hover:scale-110 transition-transform"
+                          style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
+                        >
+                          {post.username[0].toUpperCase()}
+                        </div>
+                      </Link>
                       <div>
-                        <p className="font-ui text-sm font-medium">{post.username}</p>
+                        <Link to={`/profile/${post.username}`} className="hover:text-primary transition-colors">
+                          <p className="font-ui text-sm font-medium">{post.username}</p>
+                        </Link>
                         <p className="font-ui text-xs text-muted-foreground">{timeAgo(post.created_at)}</p>
                       </div>
                     </div>
-                    <Button variant="gothic-ghost" size="icon-sm">
-                      <MoreHorizontal className="w-4 h-4" />
-                    </Button>
+                    {isMyPost && (
+                      <Button
+                        variant="gothic-ghost"
+                        size="icon-sm"
+                        onClick={() => deletePost(post.id)}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
                   </div>
                   <p className="font-body text-base leading-relaxed mb-4">{post.content}</p>
-                  {post.tags.length > 0 && (
+                  {post.tags && post.tags.length > 0 && (
                     <div className="flex gap-2 flex-wrap mb-4">
                       {post.tags.map((tag) => (
                         <span key={tag} className="font-ui text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">#{tag}</span>
@@ -229,19 +318,70 @@ export default function CommunityPage() {
                   <div className="flex items-center gap-4 pt-3 border-t border-border/20">
                     <button
                       onClick={() => toggleLike(post)}
-                      className={`flex items-center gap-1.5 font-ui text-xs transition-colors ${liked ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
+                      className={`flex items-center gap-1.5 font-ui text-xs transition-all duration-200 ${liked ? "text-accent scale-110" : "text-muted-foreground hover:text-foreground"}`}
                     >
-                      <Heart className={`w-4 h-4 ${liked ? "fill-accent text-accent" : ""}`} />
+                      <Heart className={`w-4 h-4 transition-all ${liked ? "fill-accent text-accent" : ""}`} />
                       {post.like_count}
                     </button>
-                    <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors">
+                    <button
+                      onClick={() => toggleComments(post.id)}
+                      className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
                       <MessageCircle className="w-4 h-4" />
                       {post.comment_count}
+                      {commentsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
                     <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto">
                       <Share className="w-4 h-4" />
                     </button>
                   </div>
+
+                  {/* Comments section */}
+                  {commentsOpen && (
+                    <div className="mt-4 space-y-3 border-t border-border/20 pt-4">
+                      {postComments.map((comment) => {
+                        const cColor = colorForUser(comment.user_id);
+                        return (
+                          <div key={comment.id} className="flex gap-2">
+                            <div
+                              className="w-6 h-6 rounded-full flex items-center justify-center font-display text-xs flex-shrink-0 mt-0.5"
+                              style={{ backgroundColor: `${cColor}20`, color: cColor, border: `1px solid ${cColor}30` }}
+                            >
+                              {comment.username[0].toUpperCase()}
+                            </div>
+                            <div className="flex-1">
+                              <span className="font-ui text-xs text-primary mr-2">{comment.username}</span>
+                              <span className="font-body text-sm text-muted-foreground">{comment.content}</span>
+                              <p className="font-ui text-xs text-muted-foreground/50 mt-0.5">{timeAgo(comment.created_at)}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {postComments.length === 0 && (
+                        <p className="font-body text-xs text-muted-foreground/60">No comments yet. Be the first!</p>
+                      )}
+                      {user && (
+                        <div className="flex gap-2 mt-3">
+                          <input
+                            value={commentInputs[post.id] ?? ""}
+                            onChange={(e) => setCommentInputs((ci) => ({ ...ci, [post.id]: e.target.value }))}
+                            onKeyDown={(e) => e.key === "Enter" && submitComment(post.id)}
+                            placeholder="Add a comment..."
+                            className="flex-1 bg-muted/50 border border-border/50 rounded-lg px-3 py-1.5 font-body text-sm focus:outline-none focus:border-primary/50 text-foreground placeholder:text-muted-foreground"
+                          />
+                          <Button
+                            variant="gothic"
+                            size="icon-sm"
+                            onClick={() => submitComment(post.id)}
+                            disabled={!(commentInputs[post.id] ?? "").trim()}
+                            className="h-8 w-8"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
