@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 const ALL_INTERESTS = [
   { id: "philosophy", label: "Philosophy", icon: Brain },
@@ -24,13 +27,28 @@ const JOINED_ROOMS = [
 ];
 
 export default function ProfilePage() {
+  const { user, profile: authProfile, signOut } = useAuth();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState({
-    username: "drifting_soul",
-    bio: "Wanderer of the internet. I believe the best conversations happen after midnight. Philosophy, anime, and coffee are my trinity.",
-    interests: ["philosophy", "anime", "coffee", "night"],
+    username: authProfile?.username ?? "",
+    bio: authProfile?.bio ?? "",
+    interests: authProfile?.interests ?? [],
   });
   const [draft, setDraft] = useState(profile);
+
+  useEffect(() => {
+    if (authProfile) {
+      const p = {
+        username: authProfile.username,
+        bio: authProfile.bio ?? "",
+        interests: authProfile.interests ?? [],
+      };
+      setProfile(p);
+      setDraft(p);
+    }
+  }, [authProfile]);
 
   const toggleInterest = (id: string) => {
     setDraft((d) => ({
@@ -39,9 +57,21 @@ export default function ProfilePage() {
     }));
   };
 
-  const save = () => {
-    setProfile(draft);
-    setEditing(false);
+  const save = async () => {
+    if (!user) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ username: draft.username, bio: draft.bio, interests: draft.interests })
+      .eq("user_id", user.id);
+    if (error) {
+      toast({ title: "Error saving profile", description: error.message, variant: "destructive" });
+    } else {
+      setProfile(draft);
+      toast({ title: "Profile saved", description: "Your profile has been updated." });
+      setEditing(false);
+    }
+    setSaving(false);
   };
 
   const cancel = () => {
@@ -49,19 +79,20 @@ export default function ProfilePage() {
     setEditing(false);
   };
 
+  const memberSince = user?.created_at
+    ? new Date(user.created_at).toLocaleDateString("en", { month: "long", year: "numeric" })
+    : "Recently";
+
   return (
     <AppShell>
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Profile Header */}
         <div className="glass rounded-2xl p-6 mb-6 relative overflow-hidden">
-          {/* Background accent */}
           <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-primary/10 to-transparent" />
-
           <div className="relative flex flex-col sm:flex-row gap-6 items-start">
-            {/* Avatar */}
             <div className="relative flex-shrink-0">
               <div className="w-20 h-20 rounded-full bg-primary/20 border-2 border-primary/30 flex items-center justify-center font-display text-3xl text-primary">
-                D
+                {profile.username ? profile.username[0].toUpperCase() : "?"}
               </div>
               {editing && (
                 <button className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary flex items-center justify-center">
@@ -69,8 +100,6 @@ export default function ProfilePage() {
                 </button>
               )}
             </div>
-
-            {/* Info */}
             <div className="flex-1 min-w-0">
               {editing ? (
                 <Input
@@ -79,17 +108,11 @@ export default function ProfilePage() {
                   className="font-display text-lg bg-muted/50 border-border/50 mb-2"
                 />
               ) : (
-                <h1 className="font-display text-2xl mb-1">{profile.username}</h1>
+                <h1 className="font-display text-2xl mb-1">{profile.username || "Wanderer"}</h1>
               )}
-              <p className="font-ui text-xs text-muted-foreground mb-3">Member since March 2026 · Anonymous mode off</p>
-
-              {/* Stats */}
+              <p className="font-ui text-xs text-muted-foreground mb-3">Member since {memberSince}</p>
               <div className="flex gap-6">
-                {[
-                  { label: "Posts", value: "23" },
-                  { label: "Rooms", value: "3" },
-                  { label: "Conversations", value: "47" },
-                ].map((stat) => (
+                {[{ label: "Posts", value: "—" }, { label: "Rooms", value: "3" }, { label: "Conversations", value: "—" }].map((stat) => (
                   <div key={stat.label} className="text-center">
                     <p className="font-display text-lg font-semibold">{stat.value}</p>
                     <p className="font-ui text-xs text-muted-foreground">{stat.label}</p>
@@ -97,13 +120,16 @@ export default function ProfilePage() {
                 ))}
               </div>
             </div>
-
-            {/* Edit button */}
             {!editing && (
-              <Button variant="gothic-outline" size="sm" onClick={() => setEditing(true)}>
-                <Edit3 className="w-3 h-3 mr-1" />
-                Edit
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button variant="gothic-outline" size="sm" onClick={() => setEditing(true)}>
+                  <Edit3 className="w-3 h-3 mr-1" />
+                  Edit
+                </Button>
+                <Button variant="gothic-ghost" size="sm" onClick={signOut}>
+                  Sign Out
+                </Button>
+              </div>
             )}
           </div>
         </div>
@@ -120,7 +146,9 @@ export default function ProfilePage() {
               placeholder="Tell the community who you are..."
             />
           ) : (
-            <p className="font-body text-base leading-relaxed text-muted-foreground">{profile.bio}</p>
+            <p className="font-body text-base leading-relaxed text-muted-foreground">
+              {profile.bio || "No bio yet. Tell the community about yourself."}
+            </p>
           )}
         </div>
 
@@ -165,12 +193,11 @@ export default function ProfilePage() {
         {/* Edit actions */}
         {editing && (
           <div className="flex gap-3 justify-end">
-            <Button variant="gothic-ghost" onClick={cancel}>
-              <X className="w-4 h-4 mr-1" />
-              Cancel
+            <Button variant="gothic-ghost" onClick={cancel} disabled={saving}>
+              <X className="w-4 h-4 mr-1" /> Cancel
             </Button>
-            <Button variant="gothic" onClick={save}>
-              <Save className="w-4 h-4 mr-1" />
+            <Button variant="gothic" onClick={save} disabled={saving}>
+              {saving ? <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" /> : <Save className="w-4 h-4 mr-1" />}
               Save Profile
             </Button>
           </div>

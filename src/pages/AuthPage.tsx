@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Moon, Star, Eye, EyeOff, Mail, Lock, User } from "lucide-react";
+import { Moon, Star, Eye, EyeOff, Mail, Lock, User, AlertCircle } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AuthPageProps {
   mode: "login" | "signup";
@@ -11,19 +12,41 @@ interface AuthPageProps {
 
 export default function AuthPage({ mode }: AuthPageProps) {
   const navigate = useNavigate();
+  const { signIn, signUp } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [isAnonymous, setIsAnonymous] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ email: "", password: "", username: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     setLoading(true);
-    // Auth will be wired to Cloud
-    setTimeout(() => {
+
+    if (mode === "signup") {
+      if (!form.username.trim()) {
+        setError("Please choose a username.");
+        setLoading(false);
+        return;
+      }
+      const { error } = await signUp(form.email, form.password, form.username.trim());
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
       navigate("/rooms");
-      setLoading(false);
-    }, 800);
+    } else {
+      const { error } = await signIn(form.email, form.password);
+      if (error) {
+        setError("Invalid email or password.");
+        setLoading(false);
+        return;
+      }
+      navigate("/rooms");
+    }
+
+    setLoading(false);
   };
 
   return (
@@ -57,35 +80,23 @@ export default function AuthPage({ mode }: AuthPageProps) {
             {mode === "login" ? "Welcome Back" : "Begin Your Journey"}
           </h1>
           <p className="font-body text-muted-foreground">
-            {mode === "login"
-              ? "The night missed you."
-              : "A quiet place awaits."}
+            {mode === "login" ? "The night missed you." : "A quiet place awaits."}
           </p>
         </div>
 
         {/* Card */}
         <div className="glass rounded-2xl p-8 shadow-elevated">
-          {/* Anonymous option (signup only) */}
-          {mode === "signup" && (
-            <button
-              type="button"
-              onClick={() => setIsAnonymous(!isAnonymous)}
-              className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all duration-300 mb-6 font-ui text-sm ${
-                isAnonymous
-                  ? "border-primary/50 bg-primary/10 text-primary"
-                  : "border-border/50 bg-secondary/30 text-muted-foreground hover:border-border"
-              }`}
-            >
-              <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${isAnonymous ? "border-primary bg-primary" : "border-muted-foreground"}`}>
-                {isAnonymous && <div className="w-2 h-2 bg-primary-foreground rounded-sm" />}
-              </div>
-              Join anonymously (no email required)
-            </button>
+          {/* Error message */}
+          {error && (
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 mb-5 font-ui text-sm text-destructive">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {error}
+            </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Username (signup + anonymous) */}
-            {(mode === "signup") && (
+            {/* Username (signup only) */}
+            {mode === "signup" && (
               <div className="space-y-2">
                 <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
                   Username
@@ -103,51 +114,47 @@ export default function AuthPage({ mode }: AuthPageProps) {
               </div>
             )}
 
-            {/* Email (non-anonymous) */}
-            {!isAnonymous && (
-              <>
-                <div className="space-y-2">
-                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
-                    Email
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type="email"
-                      placeholder="your@email.com"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="pl-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
-                      required
-                    />
-                  </div>
-                </div>
+            <div className="space-y-2">
+              <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
+                Email
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="email"
+                  placeholder="your@email.com"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="pl-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
+                  required
+                />
+              </div>
+            </div>
 
-                <div className="space-y-2">
-                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
-                    Password
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      className="pl-10 pr-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+            <div className="space-y-2">
+              <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
+                Password
+              </Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className="pl-10 pr-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
+                  required
+                  minLength={6}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
 
             <Button
               type="submit"
@@ -164,7 +171,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
               ) : (
                 <>
                   <Moon className="w-4 h-4" />
-                  {mode === "login" ? "Sign In" : isAnonymous ? "Enter Anonymously" : "Create Account"}
+                  {mode === "login" ? "Sign In" : "Create Account"}
                 </>
               )}
             </Button>
@@ -180,19 +187,9 @@ export default function AuthPage({ mode }: AuthPageProps) {
         {/* Switch mode */}
         <p className="text-center font-ui text-sm text-muted-foreground mt-6">
           {mode === "login" ? (
-            <>
-              New to Vesper?{" "}
-              <Link to="/signup" className="text-primary hover:underline">
-                Create an account
-              </Link>
-            </>
+            <>New to Vesper?{" "}<Link to="/signup" className="text-primary hover:underline">Create an account</Link></>
           ) : (
-            <>
-              Already a wanderer?{" "}
-              <Link to="/login" className="text-primary hover:underline">
-                Sign in
-              </Link>
-            </>
+            <>Already a wanderer?{" "}<Link to="/login" className="text-primary hover:underline">Sign in</Link></>
           )}
         </p>
       </div>
