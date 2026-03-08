@@ -1,11 +1,9 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { MessageCircle, Hash, Compass, Bell, User, Menu, X, Bot, Mail, LogOut } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { MessageCircle, Hash, Compass, Bell, User, Menu, X, Bot } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import vesperLogo from "@/assets/vesper-logo.png";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -16,64 +14,13 @@ const NAV_ITEMS = [
   { path: "/rooms", label: "Rooms", icon: Hash },
   { path: "/community", label: "Board", icon: MessageCircle },
   { path: "/discover", label: "Discover", icon: Compass },
-  { path: "/dm", label: "DMs", icon: Mail },
   { path: "/notifications", label: "Alerts", icon: Bell },
   { path: "/profile", label: "Profile", icon: User },
 ];
 
 export default function AppShell({ children, noPadding = false }: AppShellProps) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { user, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [unreadDMs, setUnreadDMs] = useState(0);
-  const [unreadNotifs, setUnreadNotifs] = useState(0);
-
-  useEffect(() => {
-    if (!user) return;
-    loadUnreadCounts();
-
-    const channel = supabase
-      .channel("appshell-counts")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `receiver_id=eq.${user.id}` },
-        () => setUnreadDMs((n) => n + 1))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "direct_messages", filter: `receiver_id=eq.${user.id}` },
-        () => loadUnreadCounts())
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => setUnreadNotifs((n) => n + 1))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => loadUnreadCounts())
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [user]);
-
-  // Reset badge when visiting page
-  useEffect(() => {
-    if (pathname === "/dm" || pathname.startsWith("/dm/")) setUnreadDMs(0);
-    if (pathname === "/notifications") setUnreadNotifs(0);
-  }, [pathname]);
-
-  const loadUnreadCounts = async () => {
-    if (!user) return;
-    const [dms, notifs] = await Promise.all([
-      supabase.from("direct_messages").select("id", { count: "exact" }).eq("receiver_id", user.id).eq("read", false),
-      supabase.from("notifications").select("id", { count: "exact" }).eq("user_id", user.id).eq("read", false),
-    ]);
-    setUnreadDMs(dms.count ?? 0);
-    setUnreadNotifs(notifs.count ?? 0);
-  };
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
-
-  const getBadge = (path: string) => {
-    if ((path === "/dm" || path.startsWith("/dm/")) && unreadDMs > 0) return unreadDMs;
-    if (path === "/notifications" && unreadNotifs > 0) return unreadNotifs;
-    return null;
-  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -94,25 +41,17 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
           <nav className="hidden md:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
-              const badge = getBadge(item.path);
               return (
                 <Link key={item.path} to={item.path}>
                   <button
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-lg font-ui text-sm transition-all duration-200 relative",
+                      "flex items-center gap-2 px-4 py-2 rounded-lg font-ui text-sm transition-all duration-200",
                       active
                         ? "bg-primary/15 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
                     )}
                   >
-                    <span className="relative">
-                      <item.icon className={cn("w-4 h-4", active && "drop-shadow-[0_0_4px_hsl(270_40%_55%/0.6)]")} />
-                      {badge !== null && (
-                        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center">
-                          {badge > 9 ? "9+" : badge}
-                        </span>
-                      )}
-                    </span>
+                    <item.icon className={cn("w-4 h-4", active && "drop-shadow-[0_0_4px_hsl(270_40%_55%/0.6)]")} />
                     {item.label}
                   </button>
                 </Link>
@@ -128,11 +67,6 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 Aether AI
               </Button>
             </Link>
-            {user && (
-              <Button variant="gothic-ghost" size="icon-sm" className="hidden md:flex" onClick={handleSignOut} title="Sign Out">
-                <LogOut className="w-4 h-4" />
-              </Button>
-            )}
             {/* Mobile menu toggle */}
             <Button
               variant="gothic-ghost"
@@ -155,27 +89,18 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
           <nav className="container py-6 flex flex-col gap-2">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
-              const badge = getBadge(item.path);
               return (
                 <Link key={item.path} to={item.path} onClick={() => setMobileMenuOpen(false)}>
                   <button
                     className={cn(
-                      "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-ui text-base transition-all duration-200 relative",
+                      "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-ui text-base transition-all duration-200",
                       active
                         ? "bg-primary/15 text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
                     )}
                   >
-                    <span className="relative">
-                      <item.icon className="w-5 h-5" />
-                      {badge !== null && (
-                        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center">
-                          {badge > 9 ? "9+" : badge}
-                        </span>
-                      )}
-                    </span>
+                    <item.icon className="w-5 h-5" />
                     {item.label}
-                    {badge !== null && <span className="ml-auto font-ui text-xs text-primary">{badge} new</span>}
                   </button>
                 </Link>
               );
@@ -186,13 +111,11 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 Aether AI
               </button>
             </Link>
-            <button
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-ui text-base text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-200 mt-4"
-              onClick={() => { setMobileMenuOpen(false); handleSignOut(); }}
-            >
-              <LogOut className="w-5 h-5" />
-              Sign Out
-            </button>
+            <Link to="/" className="mt-4">
+              <Button variant="gothic-outline" className="w-full" onClick={() => setMobileMenuOpen(false)}>
+                Sign Out
+              </Button>
+            </Link>
           </nav>
         </div>
       )}
@@ -207,7 +130,6 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
         <div className="flex items-center justify-around">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.path || pathname.startsWith(item.path + "/");
-            const badge = getBadge(item.path);
             return (
               <Link key={item.path} to={item.path}>
                 <button
@@ -216,19 +138,12 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                     active ? "text-primary" : "text-muted-foreground"
                   )}
                 >
-                  <span className="relative">
-                    <item.icon
-                      className={cn(
-                        "w-5 h-5",
-                        active && "drop-shadow-[0_0_6px_hsl(270_40%_55%/0.6)]"
-                      )}
-                    />
-                    {badge !== null && (
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center">
-                        {badge > 9 ? "9+" : badge}
-                      </span>
+                  <item.icon
+                    className={cn(
+                      "w-5 h-5",
+                      active && "drop-shadow-[0_0_6px_hsl(270_40%_55%/0.6)]"
                     )}
-                  </span>
+                  />
                   <span className="font-ui text-[10px]">{item.label}</span>
                 </button>
               </Link>
