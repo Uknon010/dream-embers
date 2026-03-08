@@ -39,6 +39,7 @@ export default function ProfilePage() {
   const [userSkills, setUserSkills] = useState<UserSkill[]>([]);
   const [addingSkill, setAddingSkill] = useState(false);
   const [selectedNewSkill, setSelectedNewSkill] = useState(SKILLS[0].name);
+  const [postCount, setPostCount] = useState<number>(0);
   const [profile, setProfile] = useState({
     username: authProfile?.username ?? "",
     bio: authProfile?.bio ?? "",
@@ -59,7 +60,10 @@ export default function ProfilePage() {
   }, [authProfile]);
 
   useEffect(() => {
-    if (user) loadSkills();
+    if (user) {
+      loadSkills();
+      loadPostCount();
+    }
   }, [user]);
 
   const loadSkills = async () => {
@@ -70,6 +74,15 @@ export default function ProfilePage() {
       .eq("user_id", user.id)
       .order("level", { ascending: false });
     if (data) setUserSkills(data);
+  };
+
+  const loadPostCount = async () => {
+    if (!user) return;
+    const { count } = await supabase
+      .from("posts")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id);
+    setPostCount(count ?? 0);
   };
 
   const addSkill = async () => {
@@ -154,7 +167,6 @@ export default function ProfilePage() {
 
         {/* Profile Header Card */}
         <div className="glass rounded-2xl mb-6 relative overflow-hidden">
-          {/* Header gradient bg */}
           <div className="h-20 bg-gradient-to-r from-primary/20 via-primary/10 to-accent/10 relative">
             <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 30% 50%, hsl(270 40% 40% / 0.3) 0%, transparent 70%)" }} />
           </div>
@@ -219,7 +231,7 @@ export default function ProfilePage() {
             {/* Stats row */}
             <div className="flex gap-6">
               {[
-                { label: "Posts", value: "—" },
+                { label: "Posts", value: postCount.toString() },
                 { label: "Skills", value: userSkills.length.toString() },
                 { label: "Max Level", value: userSkills.length > 0 ? highestLevel.toString() : "—" },
               ].map((stat) => (
@@ -412,7 +424,7 @@ export default function ProfilePage() {
                     {/* Unlocked perks at this level */}
                     <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-border/20">
                       {tier.perks.slice(0, 2).map((perk) => (
-                        <span key={perk} className="font-ui text-xs px-2 py-0.5 rounded-full bg-secondary/40 text-muted-foreground">
+                        <span key={perk} className="font-ui text-[10px] px-2 py-0.5 rounded-full" style={{ backgroundColor: `${tier.color}15`, color: tier.color, border: `1px solid ${tier.color}30` }}>
                           ✓ {perk}
                         </span>
                       ))}
@@ -427,45 +439,33 @@ export default function ProfilePage() {
         {/* PERKS TAB */}
         {activeTab === "perks" && (
           <div className="space-y-4">
-            <p className="font-body text-sm text-muted-foreground mb-6">
-              Progress your skills to unlock exclusive perks and tier upgrades. Each skill can reach Level 20.
+            <p className="font-body text-sm text-muted-foreground mb-2">
+              Level up your skills to unlock new perks and titles. Each tier has exclusive benefits.
             </p>
             {TIERS.map((tier) => {
               const isUnlocked = highestLevel >= tier.minLevel;
               return (
                 <div
                   key={tier.name}
-                  className={`glass rounded-2xl p-5 transition-all duration-300 ${isUnlocked ? "hover:glow-border" : "opacity-50"}`}
-                  style={isUnlocked ? { borderColor: `${tier.color}30` } : undefined}
+                  className={`glass rounded-2xl p-5 transition-all duration-300 ${isUnlocked ? "border border-primary/10" : "opacity-50"}`}
+                  style={isUnlocked ? { boxShadow: `0 0 20px ${tier.glowColor}` } : undefined}
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
-                      style={{ backgroundColor: `${tier.color}15`, border: `1px solid ${tier.color}30` }}
-                    >
-                      {tier.badge}
-                    </div>
+                    <span className="text-2xl">{tier.badge}</span>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-display text-base" style={{ color: isUnlocked ? tier.color : undefined }}>
-                          {tier.name}
-                        </h3>
-                        {isUnlocked && (
-                          <span className="font-ui text-xs px-1.5 py-0.5 rounded-full bg-green-500/15 text-green-400 border border-green-500/20">
-                            Unlocked
-                          </span>
-                        )}
-                      </div>
+                      <h3 className="font-display text-base font-semibold" style={{ color: tier.color }}>{tier.name}</h3>
                       <p className="font-ui text-xs text-muted-foreground">Levels {tier.minLevel}–{tier.maxLevel}</p>
                     </div>
+                    {isUnlocked && (
+                      <span className="ml-auto font-ui text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: `${tier.color}20`, color: tier.color }}>
+                        Unlocked ✓
+                      </span>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     {tier.perks.map((perk) => (
                       <div key={perk} className="flex items-center gap-2 font-ui text-xs text-muted-foreground">
-                        <div
-                          className="w-1 h-1 rounded-full"
-                          style={{ backgroundColor: isUnlocked ? tier.color : "hsl(var(--muted-foreground))" }}
-                        />
+                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: tier.color }} />
                         {perk}
                       </div>
                     ))}
