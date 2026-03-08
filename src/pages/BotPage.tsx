@@ -2,54 +2,48 @@ import { useState, useRef, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, Bot, Sparkles, Moon, RefreshCw, X } from "lucide-react";
+import { Send, Bot, Sparkles, RefreshCw } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 type Message = {
   id: number;
-  role: "user" | "bot";
+  role: "user" | "assistant";
   content: string;
   time: string;
 };
 
-const BOT_RESPONSES = [
-  "That's a fascinating perspective. In philosophy, the question of consciousness has puzzled thinkers from Descartes to contemporary neuroscientists. What draws you to this topic?",
-  "I love your curiosity! The community here tends to have deep conversations about exactly this. Have you tried the Philosophy room yet?",
-  "Interesting thought. I'd suggest exploring the Late Night Thoughts room — conversations there often go in unexpected and beautiful directions.",
-  "That reminds me of something Camus wrote: 'In the midst of winter, I found there was, within me, an invincible summer.' What do you think he meant?",
-  "Great question! The community has discussed this a lot. The Discover page has some brilliant wanderers who share your interest.",
-  "I'm Aether, Vesper's companion. I'm here to help you navigate, suggest conversation starters, or just talk. What's on your mind tonight?",
-  "Sometimes the most profound realizations come not from answers, but from sitting with the questions. Have you tried the daily prompt today?",
-  "Philosophy, late nights, and honest conversation — you're in the right place. Is there a specific room I can guide you to?",
-];
-
 const SUGGESTED_PROMPTS = [
   "What rooms would you recommend for me?",
   "Give me a conversation starter",
-  "What's popular in the community today?",
+  "Explain the skill & tier system",
   "Help me write a post for the board",
-  "Tell me about the tier/level system",
+  "What's happening in the community?",
 ];
 
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/aether-chat`;
+
 export default function BotPage() {
+  const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
-      role: "bot",
+      role: "assistant",
       content: "Welcome to Vesper 🌙 I'm Aether, your guide through the night. Ask me anything — about the platform, conversation starters, or just talk. I'm here.",
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
   const [input, setInput] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = (text?: string) => {
+  const sendMessage = async (text?: string) => {
     const content = (text ?? input).trim();
-    if (!content) return;
+    if (!content || isStreaming) return;
 
     const userMsg: Message = {
       id: Date.now(),
@@ -57,54 +51,87 @@ export default function BotPage() {
       content,
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     };
+
+    const history = [...messages, userMsg].map((m) => ({ role: m.role, content: m.content }));
     setMessages((m) => [...m, userMsg]);
     setInput("");
-    setIsTyping(true);
+    setIsStreaming(true);
 
-    // Simulate bot thinking (replace with real AI call later)
-    setTimeout(() => {
-      const response = getBotResponse(content);
-      const botMsg: Message = {
-        id: Date.now() + 1,
-        role: "bot",
-        content: response,
-        time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
-      };
-      setMessages((m) => [...m, botMsg]);
-      setIsTyping(false);
-    }, 800 + Math.random() * 700);
-  };
+    const assistantId = Date.now() + 1;
+    const assistantTime = new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+    setMessages((m) => [...m, { id: assistantId, role: "assistant", content: "", time: assistantTime }]);
 
-  const getBotResponse = (input: string): string => {
-    const lower = input.toLowerCase();
-    if (lower.includes("room") || lower.includes("chat")) {
-      return "There are 8 rooms available: Philosophy, Night Music, Anime & Manga, Late Night Thoughts, Gaming Sanctum, Deep Tech, Slow Mornings, and Trending. What are your interests?";
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const resp = await fetch(CHAT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ messages: history }),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok || !resp.body) {
+        const errData = await resp.json().catch(() => ({ error: "Stream failed" }));
+        throw new Error(errData.error || "Stream failed");
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let textBuffer = "";
+      let streamDone = false;
+      let accumulated = "";
+
+      while (!streamDone) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        textBuffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
+          let line = textBuffer.slice(0, newlineIndex);
+          textBuffer = textBuffer.slice(newlineIndex + 1);
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (line.startsWith(":") || line.trim() === "") continue;
+          if (!line.startsWith("data: ")) continue;
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === "[DONE]") { streamDone = true; break; }
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const chunk = parsed.choices?.[0]?.delta?.content as string | undefined;
+            if (chunk) {
+              accumulated += chunk;
+              setMessages((m) =>
+                m.map((msg) => msg.id === assistantId ? { ...msg, content: accumulated } : msg)
+              );
+            }
+          } catch {
+            textBuffer = line + "\n" + textBuffer;
+            break;
+          }
+        }
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      toast({ title: "Aether is resting", description: msg, variant: "destructive" });
+      setMessages((m) => m.filter((msg) => msg.id !== assistantId));
+    } finally {
+      setIsStreaming(false);
+      abortRef.current = null;
     }
-    if (lower.includes("skill") || lower.includes("level") || lower.includes("tier")) {
-      return "The Vesper skill system lets you level up skills from 1 to 20 across areas like Anime, Gaming, Music, Philosophy, and more. Tiers go: 🌱 Initiate → 📖 Bachelor → 🎓 Scholar → ⚔️ Master → 👑 Legend. Level up in your Profile page!";
-    }
-    if (lower.includes("starter") || lower.includes("conversation")) {
-      const starters = [
-        "\"If you could have any superpower but only use it once, what would you choose?\"",
-        "\"What's a song that perfectly captures a memory you hold dear?\"",
-        "\"If you had to describe your inner world as a landscape, what would it look like?\"",
-        "\"What's something you believed until recently that turned out to be wrong?\"",
-      ];
-      return starters[Math.floor(Math.random() * starters.length)];
-    }
-    if (lower.includes("post") || lower.includes("board")) {
-      return "For the Community Board, short genuine thoughts work best here. Try something like: a question you've been sitting with, a small beautiful moment from your week, or a quote that's been on your mind.";
-    }
-    if (lower.includes("profile") || lower.includes("edit")) {
-      return "You can edit your profile from the Profile page — update your bio, select interests, track skills, and level them up. Your highest skill level determines your Tier (Bachelor, Scholar, Master, or Legend)!";
-    }
-    return BOT_RESPONSES[Math.floor(Math.random() * BOT_RESPONSES.length)];
   };
 
   const clearChat = () => {
+    abortRef.current?.abort();
+    setIsStreaming(false);
     setMessages([{
       id: 0,
-      role: "bot",
+      role: "assistant",
       content: "Chat cleared. I'm still here — what's on your mind? 🌙",
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     }]);
@@ -121,8 +148,8 @@ export default function BotPage() {
           <div className="flex-1">
             <h2 className="font-display text-sm font-medium">Aether AI</h2>
             <p className="font-ui text-xs text-muted-foreground flex items-center gap-1">
-              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-              Always awake
+              <div className={`w-1.5 h-1.5 rounded-full ${isStreaming ? "bg-primary animate-pulse" : "bg-green-500"}`} />
+              {isStreaming ? "Thinking..." : "Always awake"}
             </p>
           </div>
           <Button variant="gothic-ghost" size="icon-sm" onClick={clearChat} title="Clear chat">
@@ -136,7 +163,8 @@ export default function BotPage() {
             <button
               key={p}
               onClick={() => sendMessage(p)}
-              className="flex-shrink-0 font-ui text-xs px-3 py-1.5 rounded-full glass text-muted-foreground hover:text-primary hover:border-primary/40 border border-border/30 transition-all duration-200"
+              disabled={isStreaming}
+              className="flex-shrink-0 font-ui text-xs px-3 py-1.5 rounded-full glass text-muted-foreground hover:text-primary hover:border-primary/40 border border-border/30 transition-all duration-200 disabled:opacity-50"
             >
               {p}
             </button>
@@ -152,12 +180,12 @@ export default function BotPage() {
             >
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  msg.role === "bot"
+                  msg.role === "assistant"
                     ? "bg-primary/15 border border-primary/25"
                     : "bg-secondary/50 border border-border/30"
                 }`}
               >
-                {msg.role === "bot" ? (
+                {msg.role === "assistant" ? (
                   <Bot className="w-4 h-4 text-primary" />
                 ) : (
                   <span className="font-display text-xs text-muted-foreground">Y</span>
@@ -171,31 +199,22 @@ export default function BotPage() {
                       : "glass border border-border/30 rounded-tl-sm"
                   }`}
                 >
-                  {msg.content}
+                  {msg.content || (
+                    <div className="flex gap-1 items-center h-4">
+                      {[0, 1, 2].map((i) => (
+                        <div
+                          key={i}
+                          className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce"
+                          style={{ animationDelay: `${i * 0.15}s` }}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <span className="font-ui text-xs text-muted-foreground/50 px-1">{msg.time}</span>
               </div>
             </div>
           ))}
-
-          {isTyping && (
-            <div className="flex gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center">
-                <Bot className="w-4 h-4 text-primary" />
-              </div>
-              <div className="glass px-4 py-3 rounded-2xl rounded-tl-sm border border-border/30">
-                <div className="flex gap-1 items-center h-4">
-                  {[0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce"
-                      style={{ animationDelay: `${i * 0.15}s` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
           <div ref={messagesEndRef} />
         </div>
 
@@ -209,20 +228,25 @@ export default function BotPage() {
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
                 placeholder="Ask Aether anything..."
                 className="bg-muted/50 border-border/50 focus:border-primary/50 font-body"
+                disabled={isStreaming}
               />
             </div>
             <Button
               variant="gothic"
               size="icon-sm"
               onClick={() => sendMessage()}
-              disabled={!input.trim() || isTyping}
+              disabled={!input.trim() || isStreaming}
               className="h-9 w-9"
             >
-              <Send className="w-4 h-4" />
+              {isStreaming ? (
+                <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
             </Button>
           </div>
-          <p className="font-ui text-xs text-muted-foreground/40 text-center mt-2">
-            Aether is a conversational guide. Real AI features coming soon.
+          <p className="font-ui text-xs text-muted-foreground/40 text-center mt-2 flex items-center justify-center gap-1">
+            <Sparkles className="w-3 h-3" /> Powered by Lovable AI
           </p>
         </div>
       </div>
