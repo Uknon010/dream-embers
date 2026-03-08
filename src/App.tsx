@@ -14,6 +14,7 @@ import ProfilePage from "./pages/ProfilePage";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import BotPage from "./pages/BotPage";
+import DMPage from "./pages/DMPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,6 +38,8 @@ const App = () => (
             <Route path="/profile/:username" element={<PublicProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/bot" element={<BotPage />} />
+            <Route path="/messages" element={<DMPage />} />
+            <Route path="/messages/:username" element={<DMPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
