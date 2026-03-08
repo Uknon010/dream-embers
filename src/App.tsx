@@ -11,7 +11,9 @@ import ChatRoom from "./pages/ChatRoom";
 import CommunityPage from "./pages/CommunityPage";
 import DiscoverPage from "./pages/DiscoverPage";
 import ProfilePage from "./pages/ProfilePage";
+import PublicProfilePage from "./pages/PublicProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
+import BotPage from "./pages/BotPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,8 +34,9 @@ const App = () => (
             <Route path="/community" element={<CommunityPage />} />
             <Route path="/discover" element={<DiscoverPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/profile/:username" element={<ProfilePage />} />
+            <Route path="/profile/:username" element={<PublicProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/bot" element={<BotPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

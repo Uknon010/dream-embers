@@ -1,16 +1,42 @@
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2 } from "lucide-react";
+import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
+import SkillBadge from "@/components/SkillBadge";
+import TierBanner from "@/components/TierBanner";
 
 const PEOPLE = [
-  { id: 1, name: "stargazer_77", bio: "Philosopher by night, coder by day. I believe ideas should disturb you.", interests: ["Philosophy", "Tech", "Late Night"], online: true, color: "hsl(270 40% 55%)" },
-  { id: 2, name: "midnight_bloom", bio: "Lost in music and long books. Amateur poet, professional daydreamer.", interests: ["Music", "Poetry", "Anime"], online: false, color: "hsl(220 50% 55%)" },
-  { id: 3, name: "velvet_echo", bio: "Just here to have real conversations. No small talk, please.", interests: ["Philosophy", "Gaming", "Tech"], online: true, color: "hsl(200 45% 50%)" },
-  { id: 4, name: "nocturn_e", bio: "Night owl. Anime fan. Overthinks everything.", interests: ["Anime", "Late Night", "Music"], online: true, color: "hsl(330 40% 50%)" },
-  { id: 5, name: "solstice_x", bio: "Games are just interactive philosophy. Change my mind.", interests: ["Gaming", "Philosophy", "Tech"], online: false, color: "hsl(160 40% 45%)" },
-  { id: 6, name: "vale_dusk", bio: "Slow mornings, slow conversations. Here for depth.", interests: ["Coffee", "Music", "Poetry"], online: true, color: "hsl(30 40% 45%)" },
+  {
+    id: 1, name: "stargazer_77", bio: "Philosopher by night, coder by day. I believe ideas should disturb you.",
+    interests: ["Philosophy", "Tech", "Late Night"], online: true, color: "hsl(270 40% 55%)",
+    skills: [{ name: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)", level: 14 }, { name: "Technology", emoji: "⚡", color: "hsl(200 50% 50%)", level: 9 }],
+  },
+  {
+    id: 2, name: "midnight_bloom", bio: "Lost in music and long books. Amateur poet, professional daydreamer.",
+    interests: ["Music", "Poetry", "Anime"], online: false, color: "hsl(220 50% 55%)",
+    skills: [{ name: "Music", emoji: "🎵", color: "hsl(220 50% 55%)", level: 17 }, { name: "Poetry", emoji: "📜", color: "hsl(350 40% 55%)", level: 11 }],
+  },
+  {
+    id: 3, name: "velvet_echo", bio: "Just here to have real conversations. No small talk, please.",
+    interests: ["Philosophy", "Gaming", "Tech"], online: true, color: "hsl(200 45% 50%)",
+    skills: [{ name: "Gaming", emoji: "🎮", color: "hsl(160 40% 45%)", level: 12 }, { name: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)", level: 7 }],
+  },
+  {
+    id: 4, name: "nocturn_e", bio: "Night owl. Anime fan. Overthinks everything.",
+    interests: ["Anime", "Late Night", "Music"], online: true, color: "hsl(330 40% 50%)",
+    skills: [{ name: "Anime", emoji: "✨", color: "hsl(330 40% 55%)", level: 20 }, { name: "Music", emoji: "🎵", color: "hsl(220 50% 55%)", level: 8 }],
+  },
+  {
+    id: 5, name: "solstice_x", bio: "Games are just interactive philosophy. Change my mind.",
+    interests: ["Gaming", "Philosophy", "Tech"], online: false, color: "hsl(160 40% 45%)",
+    skills: [{ name: "Gaming", emoji: "🎮", color: "hsl(160 40% 45%)", level: 16 }, { name: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)", level: 5 }],
+  },
+  {
+    id: 6, name: "vale_dusk", bio: "Slow mornings, slow conversations. Here for depth.",
+    interests: ["Coffee", "Music", "Poetry"], online: true, color: "hsl(30 40% 45%)",
+    skills: [{ name: "Literature", emoji: "📚", color: "hsl(240 35% 55%)", level: 6 }, { name: "Music", emoji: "🎵", color: "hsl(220 50% 55%)", level: 3 }],
+  },
 ];
 
 const CONVERSATION_STARTERS = [
@@ -29,13 +55,15 @@ const INTEREST_ICONS: Record<string, React.ComponentType<{ className?: string }>
   "Late Night": Moon,
   Coffee: Coffee,
   Anime: Sparkles,
-  Tech: Sparkles,
+  Tech: BookOpen,
   Poetry: Sparkles,
+  Technology: BookOpen,
 };
 
 export default function DiscoverPage() {
   const [promptIndex, setPromptIndex] = useState(0);
   const [connectingId, setConnectingId] = useState<number | null>(null);
+  const [shuffled, setShuffled] = useState(false);
 
   const nextPrompt = () => setPromptIndex((i) => (i + 1) % CONVERSATION_STARTERS.length);
 
@@ -43,6 +71,8 @@ export default function DiscoverPage() {
     setConnectingId(id);
     setTimeout(() => setConnectingId(null), 1500);
   };
+
+  const displayPeople = shuffled ? [...PEOPLE].sort(() => Math.random() - 0.5) : PEOPLE;
 
   return (
     <AppShell>
@@ -64,15 +94,15 @@ export default function DiscoverPage() {
             <p className="font-body text-xl leading-relaxed mb-5 italic">
               "{CONVERSATION_STARTERS[promptIndex]}"
             </p>
-            <div className="flex gap-3">
+            <div className="flex gap-3 flex-wrap">
               <Button variant="gothic" size="sm" onClick={nextPrompt}>
-                <Shuffle className="w-3 h-3 mr-1" />
-                New Prompt
+                <Shuffle className="w-3 h-3 mr-1" /> New Prompt
               </Button>
-              <Button variant="gothic-outline" size="sm">
-                <MessageCircle className="w-3 h-3 mr-1" />
-                Post to Board
-              </Button>
+              <Link to="/community">
+                <Button variant="gothic-outline" size="sm">
+                  <MessageCircle className="w-3 h-3 mr-1" /> Post to Board
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
@@ -81,76 +111,77 @@ export default function DiscoverPage() {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-display text-xl">Wanderers Online</h2>
-            <Button variant="gothic-outline" size="sm" onClick={() => {}}>
-              <Shuffle className="w-3 h-3 mr-1" />
-              Shuffle
+            <Button variant="gothic-outline" size="sm" onClick={() => setShuffled(!shuffled)}>
+              <Shuffle className="w-3 h-3 mr-1" /> Shuffle
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PEOPLE.map((person) => (
-              <div key={person.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-4">
-                {/* Profile */}
-                <div className="flex items-start gap-3">
-                  <div
-                    className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0 relative"
-                    style={{ backgroundColor: `${person.color}20`, color: person.color, border: `1px solid ${person.color}30` }}
-                  >
-                    {person.name[0].toUpperCase()}
-                    {person.online && (
-                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-500 border-2 border-background" />
-                    )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {displayPeople.map((person) => {
+              const highestSkillLevel = person.skills.length > 0 ? Math.max(...person.skills.map((s) => s.level)) : 1;
+              return (
+                <div key={person.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-3">
+                  {/* Profile */}
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0 relative"
+                      style={{ backgroundColor: `${person.color}20`, color: person.color, border: `1px solid ${person.color}30` }}
+                    >
+                      {person.name[0].toUpperCase()}
+                      {person.online && (
+                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-500 border-2 border-background" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-ui text-sm font-medium">{person.name}</p>
+                        <TierBanner highestLevel={highestSkillLevel} username={person.name} size="sm" />
+                      </div>
+                      <p className="font-ui text-xs text-muted-foreground mt-0.5">{person.online ? "Online now" : "Recently active"}</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-ui text-sm font-medium">{person.name}</p>
-                    <p className="font-ui text-xs text-muted-foreground">{person.online ? "Online now" : "Recently active"}</p>
+
+                  {/* Bio */}
+                  <p className="font-body text-sm text-muted-foreground leading-relaxed">{person.bio}</p>
+
+                  {/* Skill badges */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {person.skills.map((skill) => (
+                      <SkillBadge
+                        key={skill.name}
+                        skillName={skill.name}
+                        skillEmoji={skill.emoji}
+                        skillColor={skill.color}
+                        level={skill.level}
+                        size="sm"
+                      />
+                    ))}
                   </div>
-                </div>
 
-                {/* Bio */}
-                <p className="font-body text-sm text-muted-foreground leading-relaxed">
-                  {person.bio}
-                </p>
-
-                {/* Interests */}
-                <div className="flex flex-wrap gap-1.5">
-                  {person.interests.map((interest) => {
-                    const Icon = INTEREST_ICONS[interest] ?? Sparkles;
-                    return (
-                      <span
-                        key={interest}
-                        className="flex items-center gap-1 font-ui text-xs px-2 py-1 rounded-full bg-secondary/50 text-muted-foreground"
-                      >
-                        <Icon className="w-2.5 h-2.5" />
-                        {interest}
-                      </span>
-                    );
-                  })}
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-2 mt-auto">
-                  <Button
-                    variant="gothic"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => handleConnect(person.id)}
-                    disabled={connectingId === person.id}
-                  >
-                    {connectingId === person.id ? (
-                      <><div className="w-3 h-3 border border-primary-foreground/50 border-t-primary-foreground rounded-full animate-spin" /> Connecting...</>
-                    ) : (
-                      <><MessageCircle className="w-3 h-3" /> Message</>
-                    )}
-                  </Button>
-                  <Link to={`/profile/${person.name}`}>
-                    <Button variant="gothic-outline" size="sm">
-                      <User className="w-3 h-3" />
+                  {/* Actions */}
+                  <div className="flex gap-2 mt-auto pt-2 border-t border-border/20">
+                    <Button
+                      variant="gothic"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => handleConnect(person.id)}
+                      disabled={connectingId === person.id}
+                    >
+                      {connectingId === person.id ? (
+                        <><div className="w-3 h-3 border border-primary-foreground/50 border-t-primary-foreground rounded-full animate-spin" /> Connecting...</>
+                      ) : (
+                        <><MessageCircle className="w-3 h-3" /> Message</>
+                      )}
                     </Button>
-                  </Link>
+                    <Link to={`/profile/${person.name}`}>
+                      <Button variant="gothic-outline" size="sm">
+                        <User className="w-3 h-3" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
