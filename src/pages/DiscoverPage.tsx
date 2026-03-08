@@ -62,15 +62,9 @@ const INTEREST_ICONS: Record<string, React.ComponentType<{ className?: string }>
 
 export default function DiscoverPage() {
   const [promptIndex, setPromptIndex] = useState(0);
-  const [connectingId, setConnectingId] = useState<number | null>(null);
   const [shuffled, setShuffled] = useState(false);
 
   const nextPrompt = () => setPromptIndex((i) => (i + 1) % CONVERSATION_STARTERS.length);
-
-  const handleConnect = (id: number) => {
-    setConnectingId(id);
-    setTimeout(() => setConnectingId(null), 1500);
-  };
 
   const displayPeople = shuffled ? [...PEOPLE].sort(() => Math.random() - 0.5) : PEOPLE;
 
