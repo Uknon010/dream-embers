@@ -3,8 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Moon, Star, Eye, EyeOff, Mail, Lock, User, AlertCircle } from "lucide-react";
+import { Moon, Star, Eye, EyeOff, Mail, Lock, User, AlertCircle, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { lovable } from "@/integrations/lovable/index";
 
 interface AuthPageProps {
   mode: "login" | "signup";
