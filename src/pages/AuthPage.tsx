@@ -16,6 +16,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
   const { signIn, signUp } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ email: "", password: "", username: "" });
 
@@ -23,7 +24,6 @@ export default function AuthPage({ mode }: AuthPageProps) {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     if (mode === "signup") {
       if (!form.username.trim()) {
         setError("Please choose a username.");
@@ -31,24 +31,33 @@ export default function AuthPage({ mode }: AuthPageProps) {
         return;
       }
       const { error } = await signUp(form.email, form.password, form.username.trim());
-      if (error) {
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
+      if (error) { setError(error.message); setLoading(false); return; }
       navigate("/rooms");
     } else {
       const { error } = await signIn(form.email, form.password);
-      if (error) {
-        setError("Invalid email or password.");
-        setLoading(false);
-        return;
-      }
+      if (error) { setError("Invalid email or password."); setLoading(false); return; }
       navigate("/rooms");
     }
-
     setLoading(false);
   };
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    setError(null);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+      });
+      if (result && "error" in result && result.error) {
+        setError(result.error instanceof Error ? result.error.message : "Google sign-in failed");
+        setGoogleLoading(false);
+      }
+    } catch {
+      setError("Google sign-in failed. Please try again.");
+      setGoogleLoading(false);
+    }
+  };
+
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
