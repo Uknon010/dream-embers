@@ -40,6 +40,8 @@ export default function ProfilePage() {
   const [addingSkill, setAddingSkill] = useState(false);
   const [selectedNewSkill, setSelectedNewSkill] = useState(SKILLS[0].name);
   const [postCount, setPostCount] = useState<number>(0);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [profile, setProfile] = useState({
     username: authProfile?.username ?? "",
     bio: authProfile?.bio ?? "",
