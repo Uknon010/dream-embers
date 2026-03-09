@@ -234,9 +234,11 @@ export default function ProfilePage() {
             <p className="font-ui text-xs text-muted-foreground mb-3">Member since {memberSince}</p>
 
             {/* Stats row */}
-            <div className="flex gap-6">
+            <div className="flex gap-5 flex-wrap">
               {[
                 { label: "Posts", value: postCount.toString() },
+                { label: "Followers", value: followerCount.toString() },
+                { label: "Following", value: followingCount.toString() },
                 { label: "Skills", value: userSkills.length.toString() },
                 { label: "Max Level", value: userSkills.length > 0 ? highestLevel.toString() : "—" },
               ].map((stat) => (
