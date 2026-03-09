@@ -80,11 +80,14 @@ export default function ProfilePage() {
 
   const loadPostCount = async () => {
     if (!user) return;
-    const { count } = await supabase
-      .from("posts")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id);
-    setPostCount(count ?? 0);
+    const [postsRes, followersRes, followingRes] = await Promise.all([
+      supabase.from("posts").select("*", { count: "exact", head: true }).eq("user_id", user.id),
+      supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("following_id", user.id),
+      supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("follower_id", user.id),
+    ]);
+    setPostCount(postsRes.count ?? 0);
+    setFollowerCount(followersRes.count ?? 0);
+    setFollowingCount(followingRes.count ?? 0);
   };
 
   const addSkill = async () => {
