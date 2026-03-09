@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Star } from "lucide-react";
+import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Star, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -40,6 +40,8 @@ export default function ProfilePage() {
   const [addingSkill, setAddingSkill] = useState(false);
   const [selectedNewSkill, setSelectedNewSkill] = useState(SKILLS[0].name);
   const [postCount, setPostCount] = useState<number>(0);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [profile, setProfile] = useState({
     username: authProfile?.username ?? "",
     bio: authProfile?.bio ?? "",
@@ -78,11 +80,14 @@ export default function ProfilePage() {
 
   const loadPostCount = async () => {
     if (!user) return;
-    const { count } = await supabase
-      .from("posts")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id);
-    setPostCount(count ?? 0);
+    const [postsRes, followersRes, followingRes] = await Promise.all([
+      supabase.from("posts").select("*", { count: "exact", head: true }).eq("user_id", user.id),
+      supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("following_id", user.id),
+      supabase.from("user_follows").select("id", { count: "exact", head: true }).eq("follower_id", user.id),
+    ]);
+    setPostCount(postsRes.count ?? 0);
+    setFollowerCount(followersRes.count ?? 0);
+    setFollowingCount(followingRes.count ?? 0);
   };
 
   const addSkill = async () => {
@@ -229,9 +234,11 @@ export default function ProfilePage() {
             <p className="font-ui text-xs text-muted-foreground mb-3">Member since {memberSince}</p>
 
             {/* Stats row */}
-            <div className="flex gap-6">
+            <div className="flex gap-5 flex-wrap">
               {[
                 { label: "Posts", value: postCount.toString() },
+                { label: "Followers", value: followerCount.toString() },
+                { label: "Following", value: followingCount.toString() },
                 { label: "Skills", value: userSkills.length.toString() },
                 { label: "Max Level", value: userSkills.length > 0 ? highestLevel.toString() : "—" },
               ].map((stat) => (
