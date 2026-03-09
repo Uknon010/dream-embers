@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Heart, MessageCircle, Share, MoreHorizontal, PenLine, Sparkles, TrendingUp, Clock, Moon, ChevronDown, ChevronUp, Send, Trash2 } from "lucide-react";
+import { Heart, MessageCircle, Share, PenLine, Sparkles, TrendingUp, Clock, Moon, ChevronDown, ChevronUp, Send, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +27,14 @@ type Comment = {
   content: string;
   created_at: string;
 };
+
+type Reaction = {
+  emoji: string;
+  count: number;
+  reacted: boolean;
+};
+
+const REACTION_EMOJIS = ["🔥", "❤️", "💭", "✨", "👻", "🌙"];
 
 const colorForUser = (userId: string) => {
   const hues = [270, 220, 330, 250, 160, 200, 30, 15];
@@ -57,6 +65,8 @@ export default function CommunityPage() {
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
+  // reactions: postId -> emoji -> { count, reacted }
+  const [reactions, setReactions] = useState<Record<string, Record<string, Reaction>>>({});
 
   useEffect(() => {
     loadPosts();
@@ -81,7 +91,11 @@ export default function CommunityPage() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(30);
-    if (data) setPosts(data);
+    if (data) {
+      setPosts(data);
+      // Load reactions for all posts
+      if (data.length > 0) loadReactions(data.map((p) => p.id));
+    }
     setLoading(false);
   };
 
@@ -92,6 +106,30 @@ export default function CommunityPage() {
       .select("post_id")
       .eq("user_id", user.id);
     if (data) setLikedIds(new Set(data.map((l) => l.post_id)));
+  };
+
+  const loadReactions = async (postIds: string[]) => {
+    if (postIds.length === 0) return;
+    const { data } = await supabase
+      .from("post_reactions")
+      .select("post_id, emoji, user_id")
+      .in("post_id", postIds);
+    if (!data) return;
+
+    const map: Record<string, Record<string, Reaction>> = {};
+    for (const postId of postIds) map[postId] = {};
+
+    for (const row of data) {
+      if (!map[row.post_id]) map[row.post_id] = {};
+      if (!map[row.post_id][row.emoji]) {
+        map[row.post_id][row.emoji] = { emoji: row.emoji, count: 0, reacted: false };
+      }
+      map[row.post_id][row.emoji].count++;
+      if (user && row.user_id === user.id) {
+        map[row.post_id][row.emoji].reacted = true;
+      }
+    }
+    setReactions(map);
   };
 
   const toggleLike = async (post: Post) => {
@@ -110,6 +148,45 @@ export default function CommunityPage() {
     }
   };
 
+  const toggleReaction = async (postId: string, emoji: string) => {
+    if (!user) return;
+    const current = reactions[postId]?.[emoji];
+    const hasReacted = current?.reacted ?? false;
+
+    if (hasReacted) {
+      await supabase
+        .from("post_reactions")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", user.id)
+        .eq("emoji", emoji);
+      setReactions((prev) => {
+        const updated = { ...prev };
+        if (updated[postId]?.[emoji]) {
+          const newCount = Math.max(0, updated[postId][emoji].count - 1);
+          if (newCount === 0) {
+            const { [emoji]: _, ...rest } = updated[postId];
+            updated[postId] = rest;
+          } else {
+            updated[postId] = { ...updated[postId], [emoji]: { emoji, count: newCount, reacted: false } };
+          }
+        }
+        return updated;
+      });
+    } else {
+      await supabase
+        .from("post_reactions")
+        .insert({ post_id: postId, user_id: user.id, emoji });
+      setReactions((prev) => ({
+        ...prev,
+        [postId]: {
+          ...(prev[postId] ?? {}),
+          [emoji]: { emoji, count: (prev[postId]?.[emoji]?.count ?? 0) + 1, reacted: true },
+        },
+      }));
+    }
+  };
+
   const submitPost = async () => {
     if (!newPost.trim() || !user) return;
     const username = profile?.username ?? user.email?.split("@")[0] ?? "wanderer";
@@ -121,6 +198,7 @@ export default function CommunityPage() {
     }).select().single();
     if (!error && data) {
       setPosts([data, ...posts]);
+      setReactions((r) => ({ ...r, [data.id]: {} }));
       setNewPost("");
       setComposing(false);
       toast({ title: "Posted ✨" });
@@ -276,6 +354,8 @@ export default function CommunityPage() {
               const commentsOpen = expandedComments.has(post.id);
               const postComments = comments[post.id] ?? [];
               const isMyPost = user?.id === post.user_id;
+              const postReactions = reactions[post.id] ?? {};
+              const activeReactions = Object.values(postReactions).filter((r) => r.count > 0);
 
               return (
                 <div key={post.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
@@ -307,7 +387,9 @@ export default function CommunityPage() {
                       </Button>
                     )}
                   </div>
+
                   <p className="font-body text-base leading-relaxed mb-4">{post.content}</p>
+
                   {post.tags && post.tags.length > 0 && (
                     <div className="flex gap-2 flex-wrap mb-4">
                       {post.tags.map((tag) => (
@@ -315,6 +397,49 @@ export default function CommunityPage() {
                       ))}
                     </div>
                   )}
+
+                  {/* Emoji Reactions Row */}
+                  <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                    {/* Show active reactions */}
+                    {activeReactions.map((r) => (
+                      <button
+                        key={r.emoji}
+                        onClick={() => user && toggleReaction(post.id, r.emoji)}
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded-full font-ui text-xs transition-all duration-150 border ${
+                          r.reacted
+                            ? "bg-primary/20 border-primary/40 text-primary scale-105"
+                            : "bg-muted/50 border-border/30 text-muted-foreground hover:border-primary/30"
+                        }`}
+                      >
+                        <span>{r.emoji}</span>
+                        <span>{r.count}</span>
+                      </button>
+                    ))}
+                    {/* Add reaction picker */}
+                    {user && (
+                      <div className="relative group">
+                        <button className="flex items-center gap-1 px-2 py-0.5 rounded-full font-ui text-xs border border-dashed border-border/30 text-muted-foreground hover:border-primary/40 hover:text-primary transition-all duration-150">
+                          <Sparkles className="w-3 h-3" />
+                        </button>
+                        {/* Hover picker */}
+                        <div className="absolute bottom-full left-0 mb-2 hidden group-hover:flex gap-1 glass rounded-xl p-2 border border-primary/20 z-10 shadow-lg">
+                          {REACTION_EMOJIS.map((emoji) => (
+                            <button
+                              key={emoji}
+                              onClick={() => toggleReaction(post.id, emoji)}
+                              className={`w-7 h-7 flex items-center justify-center rounded-lg text-base hover:bg-primary/20 transition-all ${
+                                postReactions[emoji]?.reacted ? "bg-primary/20" : ""
+                              }`}
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action row */}
                   <div className="flex items-center gap-4 pt-3 border-t border-border/20">
                     <button
                       onClick={() => toggleLike(post)}

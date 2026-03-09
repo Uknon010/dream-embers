@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, ArrowLeft, Trophy, BookOpen, Moon, Music, Brain, Gamepad2, Coffee, Sparkles } from "lucide-react";
+import { MessageCircle, ArrowLeft, Trophy, BookOpen, Moon, Music, Brain, Gamepad2, Coffee, Sparkles, UserPlus, UserCheck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
 import { SKILLS, getTierForLevel } from "@/lib/skillSystem";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Profile = {
   username: string;
@@ -42,10 +43,15 @@ const colorForUsername = (username: string) => {
 
 export default function PublicProfilePage() {
   const { username } = useParams<{ username: string }>();
+  const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [skills, setSkills] = useState<UserSkill[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
 
   useEffect(() => {
     if (username) loadProfile();
@@ -67,14 +73,59 @@ export default function PublicProfilePage() {
 
     setProfile(profileData);
 
-    const { data: skillsData } = await supabase
-      .from("user_skills")
-      .select("*")
-      .eq("user_id", profileData.user_id)
-      .order("level", { ascending: false });
+    const [skillsRes, followersRes, followingRes] = await Promise.all([
+      supabase
+        .from("user_skills")
+        .select("*")
+        .eq("user_id", profileData.user_id)
+        .order("level", { ascending: false }),
+      supabase
+        .from("user_follows")
+        .select("id", { count: "exact", head: true })
+        .eq("following_id", profileData.user_id),
+      supabase
+        .from("user_follows")
+        .select("id", { count: "exact", head: true })
+        .eq("follower_id", profileData.user_id),
+    ]);
 
-    if (skillsData) setSkills(skillsData);
+    if (skillsRes.data) setSkills(skillsRes.data);
+    setFollowerCount(followersRes.count ?? 0);
+    setFollowingCount(followingRes.count ?? 0);
+
+    // Check if current user follows this profile
+    if (user && user.id !== profileData.user_id) {
+      const { data: followData } = await supabase
+        .from("user_follows")
+        .select("id")
+        .eq("follower_id", user.id)
+        .eq("following_id", profileData.user_id)
+        .maybeSingle();
+      setIsFollowing(!!followData);
+    }
+
     setLoading(false);
+  };
+
+  const toggleFollow = async () => {
+    if (!user || !profile) return;
+    setFollowLoading(true);
+    if (isFollowing) {
+      await supabase
+        .from("user_follows")
+        .delete()
+        .eq("follower_id", user.id)
+        .eq("following_id", profile.user_id);
+      setIsFollowing(false);
+      setFollowerCount((c) => Math.max(0, c - 1));
+    } else {
+      await supabase
+        .from("user_follows")
+        .insert({ follower_id: user.id, following_id: profile.user_id });
+      setIsFollowing(true);
+      setFollowerCount((c) => c + 1);
+    }
+    setFollowLoading(false);
   };
 
   if (loading) {
@@ -110,11 +161,11 @@ export default function PublicProfilePage() {
   const highestLevel = skills.length > 0 ? Math.max(...skills.map((s) => s.level)) : 1;
   const avatarColor = colorForUsername(profile.username);
   const tier = getTierForLevel(highestLevel);
+  const isOwnProfile = user?.id === profile.user_id;
 
   return (
     <AppShell>
       <div className="max-w-2xl mx-auto px-4 py-8">
-        {/* Back button */}
         <Link to="/discover">
           <Button variant="gothic-ghost" size="sm" className="mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" /> Back
@@ -141,11 +192,34 @@ export default function PublicProfilePage() {
               >
                 {profile.username[0].toUpperCase()}
               </div>
-              <Link to={`/messages/${profile.username}`}>
-                <Button variant="gothic" size="sm" className="mb-2">
-                  <MessageCircle className="w-3.5 h-3.5 mr-1.5" /> Message
-                </Button>
-              </Link>
+              <div className="flex gap-2 mb-2">
+                {!isOwnProfile && user && (
+                  <Button
+                    variant={isFollowing ? "gothic" : "gothic-outline"}
+                    size="sm"
+                    onClick={toggleFollow}
+                    disabled={followLoading}
+                  >
+                    {isFollowing ? (
+                      <><UserCheck className="w-3.5 h-3.5 mr-1.5" /> Following</>
+                    ) : (
+                      <><UserPlus className="w-3.5 h-3.5 mr-1.5" /> Follow</>
+                    )}
+                  </Button>
+                )}
+                {!isOwnProfile && (
+                  <Link to={`/messages/${profile.username}`}>
+                    <Button variant="gothic-outline" size="sm">
+                      <MessageCircle className="w-3.5 h-3.5 mr-1.5" /> Message
+                    </Button>
+                  </Link>
+                )}
+                {isOwnProfile && (
+                  <Link to="/profile">
+                    <Button variant="gothic-outline" size="sm">Edit Profile</Button>
+                  </Link>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
@@ -157,8 +231,10 @@ export default function PublicProfilePage() {
 
             <div className="flex gap-5 mt-3">
               {[
-                { label: "Skills", value: skills.length.toString() },
-                { label: "Max Level", value: skills.length > 0 ? highestLevel.toString() : "—" },
+                { label: "Followers", value: followerCount },
+                { label: "Following", value: followingCount },
+                { label: "Skills", value: skills.length },
+                { label: "Max Level", value: skills.length > 0 ? highestLevel : "—" },
               ].map((s) => (
                 <div key={s.label}>
                   <p className="font-display text-xl font-semibold">{s.value}</p>
