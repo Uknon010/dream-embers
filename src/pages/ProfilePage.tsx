@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Star } from "lucide-react";
+import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Star, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
