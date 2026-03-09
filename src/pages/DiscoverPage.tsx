@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2, BookOpen, Search } from "lucide-react";
+import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2, BookOpen, Search, UserPlus, UserCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
 import SkillBadge from "@/components/SkillBadge";
@@ -58,14 +58,16 @@ export default function DiscoverPage() {
   const [skillsMap, setSkillsMap] = useState<Map<string, UserSkill[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
+  const [followLoading, setFollowLoading] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadPeople();
-  }, []);
+    if (user) loadFollowing();
+  }, [user]);
 
   const loadPeople = async () => {
     setLoading(true);
-    // Load profiles (exclude current user)
     const { data: profileData } = await supabase
       .from("profiles")
       .select("user_id, username, bio, interests")
@@ -73,12 +75,9 @@ export default function DiscoverPage() {
       .limit(30);
 
     if (profileData && profileData.length > 0) {
-      const filtered = user
-        ? profileData.filter((p) => p.user_id !== user.id)
-        : profileData;
+      const filtered = user ? profileData.filter((p) => p.user_id !== user.id) : profileData;
       setProfiles(filtered);
 
-      // Load skills for all these users
       const userIds = filtered.map((p) => p.user_id);
       if (userIds.length > 0) {
         const { data: skillsData } = await supabase
@@ -100,6 +99,35 @@ export default function DiscoverPage() {
     setLoading(false);
   };
 
+  const loadFollowing = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("user_follows")
+      .select("following_id")
+      .eq("follower_id", user.id);
+    if (data) setFollowingIds(new Set(data.map((f) => f.following_id)));
+  };
+
+  const toggleFollow = async (targetUserId: string) => {
+    if (!user) return;
+    setFollowLoading((s) => new Set(s).add(targetUserId));
+    const isFollowing = followingIds.has(targetUserId);
+    if (isFollowing) {
+      await supabase
+        .from("user_follows")
+        .delete()
+        .eq("follower_id", user.id)
+        .eq("following_id", targetUserId);
+      setFollowingIds((s) => { const n = new Set(s); n.delete(targetUserId); return n; });
+    } else {
+      await supabase
+        .from("user_follows")
+        .insert({ follower_id: user.id, following_id: targetUserId });
+      setFollowingIds((s) => new Set(s).add(targetUserId));
+    }
+    setFollowLoading((s) => { const n = new Set(s); n.delete(targetUserId); return n; });
+  };
+
   const nextPrompt = () => setPromptIndex((i) => (i + 1) % CONVERSATION_STARTERS.length);
 
   const filtered = profiles.filter((p) =>
@@ -111,7 +139,6 @@ export default function DiscoverPage() {
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Header */}
         <div className="mb-10">
           <h1 className="font-display text-3xl font-semibold mb-2">Discover</h1>
           <p className="font-body text-muted-foreground">Wander. Stumble upon kindred spirits.</p>
@@ -191,9 +218,10 @@ export default function DiscoverPage() {
               const skills = skillsMap.get(person.user_id) ?? [];
               const highestSkillLevel = skills.length > 0 ? Math.max(...skills.map((s) => s.level)) : 1;
               const color = colorForUser(person.user_id);
+              const isFollowing = followingIds.has(person.user_id);
+              const isLoadingFollow = followLoading.has(person.user_id);
               return (
                 <div key={person.user_id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-3">
-                  {/* Profile */}
                   <div className="flex items-start gap-3">
                     <div
                       className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0"
@@ -224,12 +252,10 @@ export default function DiscoverPage() {
                     </div>
                   </div>
 
-                  {/* Bio */}
                   {person.bio && (
                     <p className="font-body text-sm text-muted-foreground leading-relaxed line-clamp-2">{person.bio}</p>
                   )}
 
-                  {/* Skill badges */}
                   {skills.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {skills.slice(0, 3).map((skill) => {
@@ -249,8 +275,22 @@ export default function DiscoverPage() {
                     </div>
                   )}
 
-                  {/* Actions */}
                   <div className="flex gap-2 mt-auto pt-2 border-t border-border/20">
+                    {user && (
+                      <Button
+                        variant={isFollowing ? "gothic" : "gothic-outline"}
+                        size="sm"
+                        onClick={() => toggleFollow(person.user_id)}
+                        disabled={isLoadingFollow}
+                        className="flex-shrink-0"
+                      >
+                        {isFollowing ? (
+                          <><UserCheck className="w-3 h-3 mr-1" /> Following</>
+                        ) : (
+                          <><UserPlus className="w-3 h-3 mr-1" /> Follow</>
+                        )}
+                      </Button>
+                    )}
                     <Link to={`/messages/${person.username}`} className="flex-1">
                       <Button variant="gothic" size="sm" className="w-full">
                         <MessageCircle className="w-3 h-3 mr-1" /> Message
