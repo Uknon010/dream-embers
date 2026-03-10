@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, Users, Sparkles, Moon, Star, Compass, BookOpen, Bell, Trophy, Bot } from "lucide-react";
+import { MessageCircle, Users, Sparkles, Moon, Star, Compass, BookOpen, Trophy, Bot } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import vesperLogo from "@/assets/vesper-logo.png";
 
@@ -28,12 +28,6 @@ const TIERS = [
   { badge: "🎓", name: "Scholar", desc: "Level 9 in any skill" },
   { badge: "⚔️", name: "Master", desc: "Level 13 in any skill" },
   { badge: "👑", name: "Legend", desc: "Level 17 in any skill" },
-];
-
-const TESTIMONIALS = [
-  { text: "Finally a place that feels calm. I've met people who actually talk about things that matter.", author: "Aria M.", role: "Student" },
-  { text: "The philosophy room changed how I think. Real conversations, no noise.", author: "Cael T.", role: "Writer" },
-  { text: "I'm an introvert and this is the only social platform I've ever felt comfortable on.", author: "Solène V.", role: "Artist" },
 ];
 
 export default function Landing() {
@@ -94,11 +88,6 @@ export default function Landing() {
             <Link to="/signup">
               <Button variant="gothic" size="xl" className="w-full sm:w-auto animate-pulse-glow">
                 <Moon className="w-4 h-4 mr-2" /> Enter Vesper
-              </Button>
-            </Link>
-            <Link to="/rooms">
-              <Button variant="gothic-outline" size="xl" className="w-full sm:w-auto">
-                <MessageCircle className="w-4 h-4 mr-2" /> Browse Rooms
               </Button>
             </Link>
           </div>
@@ -167,27 +156,6 @@ export default function Landing() {
                   <span className="font-ui text-xs text-muted-foreground">{room.members} drifters</span>
                 </div>
               </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-32">
-        <div className="container max-w-5xl">
-          <div className="text-center mb-16">
-            <h2 className="font-display text-4xl font-semibold mb-6">Words from the <span className="gradient-text">Community</span></h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t, i) => (
-              <div key={i} className="glass rounded-2xl p-6">
-                <div className="flex gap-1 mb-4">{[...Array(5)].map((_, j) => (<Star key={j} className="w-3 h-3 fill-primary text-primary" />))}</div>
-                <p className="font-body text-base text-foreground/80 mb-4 leading-relaxed italic">"{t.text}"</p>
-                <div>
-                  <p className="font-ui text-sm font-medium">{t.author}</p>
-                  <p className="font-ui text-xs text-muted-foreground">{t.role}</p>
-                </div>
-              </div>
             ))}
           </div>
         </div>
