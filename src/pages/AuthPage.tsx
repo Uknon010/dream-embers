@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Moon, Star, Eye, EyeOff, Mail, Lock, User, AlertCircle, Sparkles, CheckCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { lovable } from "@/integrations/lovable/index";
+import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 
 interface AuthPageProps {
   mode: "login" | "signup";
@@ -19,6 +20,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [form, setForm] = useState({ email: "", password: "", username: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -26,6 +28,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
     setError(null);
     setSuccess(null);
     setLoading(true);
+
     if (mode === "signup") {
       if (!form.username.trim()) {
         setError("Please choose a username.");
@@ -38,7 +41,6 @@ export default function AuthPage({ mode }: AuthPageProps) {
         setLoading(false);
         return;
       }
-      // Show confirm email message instead of redirect
       setSuccess("Account created! Check your email and click the confirmation link, then come back to sign in.");
       setLoading(false);
       return;
@@ -65,6 +67,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
         setError(result.error instanceof Error ? result.error.message : "Google sign-in failed");
         setGoogleLoading(false);
       }
+      // On success the page will redirect — no need to navigate manually
     } catch {
       setError("Google sign-in failed. Please try again.");
       setGoogleLoading(false);
@@ -73,6 +76,10 @@ export default function AuthPage({ mode }: AuthPageProps) {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
+      {showForgotPassword && (
+        <ForgotPasswordModal onClose={() => setShowForgotPassword(false)} />
+      )}
+
       {/* Background glow */}
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 30%, hsl(270 40% 20% / 0.3) 0%, transparent 70%)" }} />
 
@@ -246,7 +253,13 @@ export default function AuthPage({ mode }: AuthPageProps) {
 
               {mode === "login" && (
                 <p className="text-center font-ui text-xs text-muted-foreground mt-4">
-                  <a href="#" className="hover:text-primary transition-colors">Forgot your password?</a>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(true)}
+                    className="hover:text-primary transition-colors"
+                  >
+                    Forgot your password?
+                  </button>
                 </p>
               )}
             </>
