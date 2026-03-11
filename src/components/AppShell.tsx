@@ -28,9 +28,13 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [unreadDMs, setUnreadDMs] = useState(0);
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
   useEffect(() => {
     if (!user) return;
-    // Load unread counts
     const loadCounts = async () => {
       const [{ count: notifCount }, { count: dmCount }] = await Promise.all([
         supabase.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("read", false),
@@ -41,7 +45,6 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
     };
     loadCounts();
 
-    // Subscribe for real-time updates
     const channel = supabase
       .channel("shell-badges")
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => loadCounts())
@@ -108,14 +111,14 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 Aether AI
               </Button>
             </Link>
-            <Button
-              variant="gothic-ghost"
-              size="icon-sm"
-              className="md:hidden"
+            <button
+              className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all duration-200"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
+            </button>
           </div>
         </div>
       </header>
@@ -123,65 +126,71 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
       {/* Mobile Nav Overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 glass md:hidden pt-16"
-          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-40 md:hidden pt-16"
+          style={{ background: "hsl(var(--background) / 0.97)", backdropFilter: "blur(4px)" }}
         >
-          <nav className="container py-6 flex flex-col gap-2">
+          <nav className="container py-4 flex flex-col gap-1 px-4">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
               const badge = getBadge(item.path);
               return (
-                <Link key={item.path} to={item.path} onClick={() => setMobileMenuOpen(false)}>
-                  <button
-                    className={cn(
-                      "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-ui text-base transition-all duration-200 relative",
-                      active
-                        ? "bg-primary/15 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-                    )}
-                  >
-                    <item.icon className="w-5 h-5" />
-                    {item.label}
-                    {badge > 0 && (
-                      <span className="ml-auto w-5 h-5 rounded-full bg-primary text-primary-foreground font-ui text-[10px] flex items-center justify-center font-bold">
-                        {badge > 9 ? "9+" : badge}
-                      </span>
-                    )}
-                  </button>
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    "flex items-center gap-4 px-5 py-4 rounded-xl font-ui text-base transition-all duration-200 relative",
+                    active
+                      ? "bg-primary/15 text-primary"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                  )}
+                >
+                  <item.icon className={cn("w-5 h-5 flex-shrink-0", active && "drop-shadow-[0_0_4px_hsl(270_40%_55%/0.6)]")} />
+                  <span className="flex-1">{item.label}</span>
+                  {badge > 0 && (
+                    <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground font-ui text-[10px] flex items-center justify-center font-bold">
+                      {badge > 9 ? "9+" : badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
-            <Link to="/bot" onClick={() => setMobileMenuOpen(false)}>
-              <button className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-ui text-base text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all duration-200">
-                <Bot className="w-5 h-5" />
-                Aether AI
-              </button>
+            <Link
+              to="/bot"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-4 px-5 py-4 rounded-xl font-ui text-base text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all duration-200"
+            >
+              <Bot className="w-5 h-5 flex-shrink-0" />
+              <span>Aether AI</span>
             </Link>
           </nav>
         </div>
       )}
 
       {/* Content */}
-      <main className={cn("flex-1 pt-16 pb-20 md:pb-0")}>
+      <main className={cn("flex-1 pt-16", noPadding ? "" : "pb-20 md:pb-4")}>
         {children}
       </main>
 
       {/* Mobile Bottom Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 md:hidden glass border-t border-border/30 px-2 py-2 z-40">
+      <nav
+        className="fixed bottom-0 left-0 right-0 md:hidden glass border-t border-border/30 px-1 z-40"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", paddingTop: "0.5rem" }}
+      >
         <div className="flex items-center justify-around">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.path || pathname.startsWith(item.path + "/");
             const badge = getBadge(item.path);
             return (
-              <Link key={item.path} to={item.path}>
+              <Link key={item.path} to={item.path} className="flex-1">
                 <button
                   className={cn(
-                    "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-all duration-200 relative",
+                    "w-full flex flex-col items-center gap-0.5 px-1 py-1 rounded-lg transition-all duration-200 relative",
                     active ? "text-primary" : "text-muted-foreground"
                   )}
                 >
                   <item.icon className={cn("w-5 h-5", active && "drop-shadow-[0_0_6px_hsl(270_40%_55%/0.6)]")} />
-                  <span className="font-ui text-[10px]">{item.label}</span>
+                  <span className="font-ui text-[10px] leading-none">{item.label}</span>
                   {badge > 0 && (
                     <span className="absolute top-0 right-1 w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center font-bold">
                       {badge > 9 ? "9+" : badge}

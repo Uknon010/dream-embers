@@ -44,7 +44,10 @@ export default function ChatRoom() {
   const { user, profile } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [showEmojiHint, setShowEmojiHint] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const EMOJI_SHORTCUTS = ["😊", "❤️", "🔥", "✨", "🌙", "👻", "💭", "🎵"];
 
   // Load initial messages
   useEffect(() => {
@@ -78,16 +81,17 @@ export default function ChatRoom() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = async () => {
-    if (!input.trim() || !user) return;
+  const sendMessage = async (text?: string) => {
+    const content = (text ?? input).trim();
+    if (!content || !user) return;
     const username = profile?.username ?? user.email?.split("@")[0] ?? "wanderer";
     await supabase.from("messages").insert({
       room_slug: roomId,
       user_id: user.id,
       username,
-      content: input.trim(),
+      content,
     });
-    setInput("");
+    if (!text) setInput("");
   };
 
   return (
@@ -110,10 +114,10 @@ export default function ChatRoom() {
             <h2 className="font-display text-sm font-medium">{room.name}</h2>
             <p className="font-ui text-xs text-muted-foreground">{room.description}</p>
           </div>
-          <Button variant="gothic-ghost" size="icon-sm">
+          <Button variant="gothic-ghost" size="icon-sm" title="Members">
             <Users className="w-4 h-4" />
           </Button>
-          <Button variant="gothic-ghost" size="icon-sm">
+          <Button variant="gothic-ghost" size="icon-sm" title="More options">
             <MoreVertical className="w-4 h-4" />
           </Button>
         </div>
@@ -168,11 +172,36 @@ export default function ChatRoom() {
         </div>
 
         {/* Input Area */}
-        <div className="glass border-t border-border/30 px-4 py-3 pb-safe" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div
+          className="glass border-t border-border/30 px-4 py-3"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
+          {/* Emoji shortcuts row */}
+          {showEmojiHint && user && (
+            <div className="flex gap-1 mb-2 overflow-x-auto scrollbar-gothic pb-1">
+              {EMOJI_SHORTCUTS.map((emoji) => (
+                <button
+                  key={emoji}
+                  onClick={() => setInput((prev) => prev + emoji)}
+                  className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-primary/20 text-base transition-colors"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex gap-2 items-end">
-            <Button variant="gothic-ghost" size="icon-sm">
-              <Smile className="w-4 h-4" />
-            </Button>
+            {user && (
+              <Button
+                variant="gothic-ghost"
+                size="icon-sm"
+                onClick={() => setShowEmojiHint(!showEmojiHint)}
+                title="Emoji shortcuts"
+                className={showEmojiHint ? "text-primary" : ""}
+              >
+                <Smile className="w-4 h-4" />
+              </Button>
+            )}
             <div className="flex-1 relative">
               <Input
                 value={input}
@@ -186,9 +215,10 @@ export default function ChatRoom() {
             <Button
               variant="gothic"
               size="icon-sm"
-              onClick={sendMessage}
+              onClick={() => sendMessage()}
               disabled={!input.trim() || !user}
-              className="h-9 w-9"
+              className="h-9 w-9 flex-shrink-0"
+              title="Send message"
             >
               <Send className="w-4 h-4" />
             </Button>
