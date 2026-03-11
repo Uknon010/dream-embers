@@ -168,7 +168,7 @@ export default function ChatRoom() {
         </div>
 
         {/* Input Area */}
-        <div className="glass border-t border-border/30 px-4 py-3 pb-safe">
+        <div className="glass border-t border-border/30 px-4 py-3 pb-safe" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <div className="flex gap-2 items-end">
             <Button variant="gothic-ghost" size="icon-sm">
               <Smile className="w-4 h-4" />

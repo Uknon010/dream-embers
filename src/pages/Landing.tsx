@@ -30,9 +30,12 @@ const TIERS = [
   { badge: "👑", name: "Legend", desc: "Level 17 in any skill" },
 ];
 
+// Reduced star count for mobile performance — 6 instead of 12
+const STAR_COUNT = 6;
+
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="min-h-screen bg-background" style={{ overflowX: "hidden" }}>
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/30">
         <div className="container flex items-center justify-between h-16">
@@ -62,15 +65,18 @@ export default function Landing() {
         <div className="absolute inset-0 bg-background/70" />
         <div className="absolute inset-0" style={{ background: "var(--gradient-glow)" }} />
 
-        {[...Array(12)].map((_, i) => (
+        {/* Reduced star count for mobile GPU performance */}
+        {[...Array(STAR_COUNT)].map((_, i) => (
           <Star key={i} className="absolute text-primary/30 animate-star-twinkle" style={{
-            width: `${8 + (i % 4) * 4}px`, height: `${8 + (i % 4) * 4}px`,
-            top: `${10 + (i * 7) % 80}%`, left: `${5 + (i * 9) % 90}%`,
-            animationDelay: `${i * 0.4}s`,
+            width: `${8 + (i % 3) * 5}px`,
+            height: `${8 + (i % 3) * 5}px`,
+            top: `${12 + (i * 14) % 76}%`,
+            left: `${6 + (i * 16) % 88}%`,
+            animationDelay: `${i * 0.6}s`,
           }} />
         ))}
 
-        <div className="relative container text-center max-w-4xl animate-fade-in">
+        <div className="relative container text-center max-w-4xl animate-fade-in px-4">
           <div className="flex items-center justify-center gap-3 mb-8">
             <img src={vesperLogo} alt="Vesper" className="w-12 h-12 object-contain animate-float" />
           </div>
