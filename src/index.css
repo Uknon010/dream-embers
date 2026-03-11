@@ -2,11 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap');
-
 /* ============================================
    DREAMY GOTHIC DESIGN SYSTEM
    All colors are HSL.
+   Fonts loaded via <link> in index.html (non-blocking)
    ============================================ */
 
 @layer base {
@@ -88,14 +87,20 @@
 
   html {
     scroll-behavior: smooth;
+    /* Ensure safe-area padding on notched devices */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-ui);
+    /* REMOVED: background-attachment: fixed — causes blank screens on iOS Safari */
     background-image: var(--gradient-glow);
-    background-attachment: fixed;
+    background-attachment: scroll;
     min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+    /* Prevent horizontal scroll on mobile */
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -114,15 +119,23 @@
   /* Glass morphism utility */
   .glass {
     background: hsl(var(--surface-glass) / 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid hsl(var(--border) / 0.5);
+  }
+
+  /* Reduce blur intensity on mobile for performance */
+  @media (max-width: 768px) {
+    .glass {
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
   }
 
   .glass-subtle {
     background: hsl(var(--surface-glass) / 0.5);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     border: 1px solid hsl(var(--border) / 0.3);
   }
 
@@ -179,6 +192,11 @@
     background: hsl(var(--primary) / 0.8);
   }
 
+  /* Safe area bottom padding for mobile input areas */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
   /* Fade in animation */
   .animate-fade-in {
     animation: fadeIn 0.6s ease-out forwards;
@@ -190,6 +208,16 @@
 
   .animate-pulse-glow {
     animation: pulseGlow 3s ease-in-out infinite;
+  }
+
+  /* Reduce motion for users who prefer it */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fade-in,
+    .animate-float,
+    .animate-pulse-glow,
+    .animate-star-twinkle {
+      animation: none !important;
+    }
   }
 }
 

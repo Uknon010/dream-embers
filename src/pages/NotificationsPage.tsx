@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Bell, MessageCircle, Heart, Users, Sparkles, CheckCheck, Moon } from "lucide-react";
+import { Bell, MessageCircle, Heart, Users, Sparkles, CheckCheck, Moon, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +21,7 @@ const iconForType = (type: string) => {
     case "like": return Heart;
     case "mention": return Sparkles;
     case "invite": return Users;
+    case "follow": return Users;
     default: return Bell;
   }
 };
@@ -31,6 +32,7 @@ const colorForType = (type: string) => {
     case "like": return "hsl(330 40% 50%)";
     case "mention": return "hsl(220 50% 55%)";
     case "invite": return "hsl(160 40% 45%)";
+    case "follow": return "hsl(200 50% 55%)";
     default: return "hsl(200 45% 50%)";
   }
 };
@@ -55,7 +57,6 @@ export default function NotificationsPage() {
   useEffect(() => {
     if (user) {
       loadNotifications();
-      // Real-time subscription
       const channel = supabase
         .channel("notifications-realtime")
         .on("postgres_changes", {
@@ -106,6 +107,19 @@ export default function NotificationsPage() {
     toast({ title: "All notifications marked as read ✨" });
   };
 
+  const deleteNotification = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await supabase.from("notifications").delete().eq("id", id);
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const clearAll = async () => {
+    if (!user) return;
+    await supabase.from("notifications").delete().eq("user_id", user.id);
+    setNotifications([]);
+    toast({ title: "All notifications cleared" });
+  };
+
   const unreadCount = notifications.filter((n) => !n.read).length;
   const visible = filter === "all" ? notifications : notifications.filter((n) => !n.read);
 
@@ -124,19 +138,27 @@ export default function NotificationsPage() {
     <AppShell>
       <div className="max-w-2xl mx-auto px-4 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-start justify-between mb-8 gap-4">
           <div>
             <h1 className="font-display text-3xl font-semibold mb-1">Notifications</h1>
             <p className="font-body text-muted-foreground">
               {unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}
             </p>
           </div>
-          {unreadCount > 0 && (
-            <Button variant="gothic-outline" size="sm" onClick={markAllRead}>
-              <CheckCheck className="w-3 h-3 mr-1" />
-              Mark all read
-            </Button>
-          )}
+          <div className="flex gap-2 flex-shrink-0 flex-wrap justify-end">
+            {unreadCount > 0 && (
+              <Button variant="gothic-outline" size="sm" onClick={markAllRead}>
+                <CheckCheck className="w-3 h-3 mr-1" />
+                Mark all read
+              </Button>
+            )}
+            {notifications.length > 0 && (
+              <Button variant="gothic-ghost" size="sm" onClick={clearAll} className="text-muted-foreground hover:text-destructive">
+                <Trash2 className="w-3 h-3 mr-1" />
+                Clear all
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Filter tabs */}
@@ -186,7 +208,7 @@ export default function NotificationsPage() {
                 <div
                   key={notif.id}
                   onClick={() => markRead(notif.id)}
-                  className={`glass rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:glow-border flex gap-4 items-start ${
+                  className={`glass rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:glow-border flex gap-4 items-start group ${
                     !notif.read ? "border-l-2 border-l-primary bg-primary/3" : "opacity-70 hover:opacity-100"
                   }`}
                 >
@@ -199,12 +221,21 @@ export default function NotificationsPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-ui text-sm font-medium leading-snug">{notif.title}</p>
-                      {!notif.read && (
-                        <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-1" />
-                      )}
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {!notif.read && (
+                          <div className="w-2 h-2 rounded-full bg-primary mt-1" />
+                        )}
+                        <button
+                          onClick={(e) => deleteNotification(notif.id, e)}
+                          className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all duration-200"
+                          title="Delete notification"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                     {notif.body && (
-                      <p className="font-body text-sm text-muted-foreground mt-0.5 truncate">{notif.body}</p>
+                      <p className="font-body text-sm text-muted-foreground mt-0.5 line-clamp-2">{notif.body}</p>
                     )}
                     <p className="font-ui text-xs text-muted-foreground/60 mt-1">{timeAgo(notif.created_at)}</p>
                   </div>
@@ -217,7 +248,12 @@ export default function NotificationsPage() {
         {!loading && visible.length === 0 && (
           <div className="text-center py-20 text-muted-foreground">
             <Moon className="w-10 h-10 mx-auto mb-4 opacity-30 animate-float" />
-            <p className="font-body">The silence is peaceful.</p>
+            <p className="font-body">{filter === "unread" ? "No unread notifications." : "The silence is peaceful."}</p>
+            {filter === "unread" && notifications.length > 0 && (
+              <button onClick={() => setFilter("all")} className="mt-3 font-ui text-xs text-primary hover:underline">
+                View all notifications
+              </button>
+            )}
           </div>
         )}
       </div>
