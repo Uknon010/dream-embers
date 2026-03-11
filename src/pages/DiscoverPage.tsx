@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Compass, Shuffle, MessageCircle, User, Sparkles, Moon, Coffee, Music, Brain, Gamepad2, BookOpen, Search, UserPlus, UserCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,6 +53,7 @@ const colorForUser = (userId: string) => {
 
 export default function DiscoverPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [promptIndex, setPromptIndex] = useState(0);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [skillsMap, setSkillsMap] = useState<Map<string, UserSkill[]>>(new Map());
@@ -95,6 +96,8 @@ export default function DiscoverPage() {
           setSkillsMap(map);
         }
       }
+    } else {
+      setProfiles([]);
     }
     setLoading(false);
   };
@@ -113,16 +116,10 @@ export default function DiscoverPage() {
     setFollowLoading((s) => new Set(s).add(targetUserId));
     const isFollowing = followingIds.has(targetUserId);
     if (isFollowing) {
-      await supabase
-        .from("user_follows")
-        .delete()
-        .eq("follower_id", user.id)
-        .eq("following_id", targetUserId);
+      await supabase.from("user_follows").delete().eq("follower_id", user.id).eq("following_id", targetUserId);
       setFollowingIds((s) => { const n = new Set(s); n.delete(targetUserId); return n; });
     } else {
-      await supabase
-        .from("user_follows")
-        .insert({ follower_id: user.id, following_id: targetUserId });
+      await supabase.from("user_follows").insert({ follower_id: user.id, following_id: targetUserId });
       setFollowingIds((s) => new Set(s).add(targetUserId));
     }
     setFollowLoading((s) => { const n = new Set(s); n.delete(targetUserId); return n; });
@@ -136,6 +133,13 @@ export default function DiscoverPage() {
     (p.bio ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
+  const handleRandomMatch = () => {
+    if (filtered.length > 0) {
+      const random = filtered[Math.floor(Math.random() * filtered.length)];
+      navigate(`/messages/${random.username}`);
+    }
+  };
+
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto px-4 py-8">
@@ -146,7 +150,7 @@ export default function DiscoverPage() {
 
         {/* Conversation Starter */}
         <div className="glass rounded-2xl p-6 mb-10 border border-primary/15 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full -translate-y-20 translate-x-20" />
+          <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full -translate-y-20 translate-x-20 pointer-events-none" />
           <div className="relative">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-4 h-4 text-primary" />
@@ -170,7 +174,7 @@ export default function DiscoverPage() {
 
         {/* Search */}
         <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             placeholder="Search wanderers..."
             value={search}
@@ -183,7 +187,7 @@ export default function DiscoverPage() {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-display text-xl">Wanderers</h2>
-            <Button variant="gothic-outline" size="sm" onClick={loadPeople}>
+            <Button variant="gothic-outline" size="sm" onClick={loadPeople} disabled={loading}>
               <Shuffle className="w-3 h-3 mr-1" /> Refresh
             </Button>
           </div>
@@ -210,102 +214,115 @@ export default function DiscoverPage() {
             <div className="text-center py-20 text-muted-foreground">
               <Moon className="w-10 h-10 mx-auto mb-4 opacity-30" />
               <p className="font-body">{search ? "No wanderers match your search." : "No wanderers here yet. Be the first!"}</p>
+              {search && (
+                <button onClick={() => setSearch("")} className="mt-3 font-ui text-xs text-primary hover:underline">
+                  Clear search
+                </button>
+              )}
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filtered.map((person) => {
-              const skills = skillsMap.get(person.user_id) ?? [];
-              const highestSkillLevel = skills.length > 0 ? Math.max(...skills.map((s) => s.level)) : 1;
-              const color = colorForUser(person.user_id);
-              const isFollowing = followingIds.has(person.user_id);
-              const isLoadingFollow = followLoading.has(person.user_id);
-              return (
-                <div key={person.user_id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-3">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0"
-                      style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
-                    >
-                      {person.username[0].toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-ui text-sm font-medium">{person.username}</p>
-                        {skills.length > 0 && (
-                          <TierBanner highestLevel={highestSkillLevel} username={person.username} size="sm" />
+          {!loading && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filtered.map((person) => {
+                const skills = skillsMap.get(person.user_id) ?? [];
+                const highestSkillLevel = skills.length > 0 ? Math.max(...skills.map((s) => s.level)) : 1;
+                const color = colorForUser(person.user_id);
+                const isFollowing = followingIds.has(person.user_id);
+                const isLoadingFollow = followLoading.has(person.user_id);
+                return (
+                  <div key={person.user_id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 group flex flex-col gap-3">
+                    <div className="flex items-start gap-3">
+                      <Link to={`/profile/${person.username}`}>
+                        <div
+                          className="w-12 h-12 rounded-full flex items-center justify-center font-display text-sm font-semibold flex-shrink-0 hover:scale-105 transition-transform"
+                          style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
+                        >
+                          {person.username[0].toUpperCase()}
+                        </div>
+                      </Link>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Link to={`/profile/${person.username}`} className="hover:text-primary transition-colors">
+                            <p className="font-ui text-sm font-medium">{person.username}</p>
+                          </Link>
+                          {skills.length > 0 && (
+                            <TierBanner highestLevel={highestSkillLevel} username={person.username} size="sm" />
+                          )}
+                        </div>
+                        {person.interests && person.interests.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {person.interests.slice(0, 3).map((interest) => {
+                              const Icon = INTEREST_ICONS[interest] ?? Sparkles;
+                              return (
+                                <span key={interest} className="flex items-center gap-0.5 font-ui text-[10px] text-muted-foreground capitalize">
+                                  <Icon className="w-2.5 h-2.5" />
+                                  {interest}
+                                </span>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
-                      {person.interests && person.interests.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {person.interests.slice(0, 3).map((interest) => {
-                            const Icon = INTEREST_ICONS[interest] ?? Sparkles;
-                            return (
-                              <span key={interest} className="flex items-center gap-0.5 font-ui text-[10px] text-muted-foreground capitalize">
-                                <Icon className="w-2.5 h-2.5" />
-                                {interest}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      )}
                     </div>
-                  </div>
 
-                  {person.bio && (
-                    <p className="font-body text-sm text-muted-foreground leading-relaxed line-clamp-2">{person.bio}</p>
-                  )}
-
-                  {skills.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {skills.slice(0, 3).map((skill) => {
-                        const skillDef = SKILLS.find((s) => s.name === skill.skill_name);
-                        if (!skillDef) return null;
-                        return (
-                          <SkillBadge
-                            key={skill.skill_name}
-                            skillName={skillDef.label}
-                            skillEmoji={skillDef.emoji}
-                            skillColor={skillDef.color}
-                            level={skill.level}
-                            size="sm"
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="flex gap-2 mt-auto pt-2 border-t border-border/20">
-                    {user && (
-                      <Button
-                        variant={isFollowing ? "gothic" : "gothic-outline"}
-                        size="sm"
-                        onClick={() => toggleFollow(person.user_id)}
-                        disabled={isLoadingFollow}
-                        className="flex-shrink-0"
-                      >
-                        {isFollowing ? (
-                          <><UserCheck className="w-3 h-3 mr-1" /> Following</>
-                        ) : (
-                          <><UserPlus className="w-3 h-3 mr-1" /> Follow</>
-                        )}
-                      </Button>
+                    {person.bio && (
+                      <p className="font-body text-sm text-muted-foreground leading-relaxed line-clamp-2">{person.bio}</p>
                     )}
-                    <Link to={`/messages/${person.username}`} className="flex-1">
-                      <Button variant="gothic" size="sm" className="w-full">
-                        <MessageCircle className="w-3 h-3 mr-1" /> Message
-                      </Button>
-                    </Link>
-                    <Link to={`/profile/${person.username}`}>
-                      <Button variant="gothic-outline" size="sm">
-                        <User className="w-3 h-3" />
-                      </Button>
-                    </Link>
+
+                    {skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {skills.slice(0, 3).map((skill) => {
+                          const skillDef = SKILLS.find((s) => s.name === skill.skill_name);
+                          if (!skillDef) return null;
+                          return (
+                            <SkillBadge
+                              key={skill.skill_name}
+                              skillName={skillDef.label}
+                              skillEmoji={skillDef.emoji}
+                              skillColor={skillDef.color}
+                              level={skill.level}
+                              size="sm"
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="flex gap-2 mt-auto pt-2 border-t border-border/20">
+                      {user && (
+                        <Button
+                          variant={isFollowing ? "gothic" : "gothic-outline"}
+                          size="sm"
+                          onClick={() => toggleFollow(person.user_id)}
+                          disabled={isLoadingFollow}
+                          className="flex-shrink-0"
+                        >
+                          {isLoadingFollow ? (
+                            <div className="w-3 h-3 border border-current/30 border-t-current rounded-full animate-spin" />
+                          ) : isFollowing ? (
+                            <><UserCheck className="w-3 h-3 mr-1" /> Following</>
+                          ) : (
+                            <><UserPlus className="w-3 h-3 mr-1" /> Follow</>
+                          )}
+                        </Button>
+                      )}
+                      <Link to={`/messages/${person.username}`} className="flex-1">
+                        <Button variant="gothic" size="sm" className="w-full">
+                          <MessageCircle className="w-3 h-3 mr-1" /> Message
+                        </Button>
+                      </Link>
+                      <Link to={`/profile/${person.username}`}>
+                        <Button variant="gothic-outline" size="sm">
+                          <User className="w-3 h-3" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Random Chat CTA */}
@@ -318,13 +335,8 @@ export default function DiscoverPage() {
           <Button
             variant="gothic"
             size="default"
-            onClick={() => {
-              if (filtered.length > 0) {
-                const random = filtered[Math.floor(Math.random() * filtered.length)];
-                window.location.href = `/messages/${random.username}`;
-              }
-            }}
-            disabled={filtered.length === 0}
+            onClick={handleRandomMatch}
+            disabled={filtered.length === 0 || loading}
           >
             <Shuffle className="w-4 h-4 mr-2" />
             Random Match
