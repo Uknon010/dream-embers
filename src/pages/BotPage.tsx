@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, Bot, RefreshCw } from "lucide-react";
+import { Send, Bot, RefreshCw, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Message = {
   id: number;
@@ -13,17 +14,18 @@ type Message = {
 };
 
 const SUGGESTED_PROMPTS = [
-  "What rooms would you recommend for me?",
+  "What rooms suit me?",
   "Give me a conversation starter",
-  "Explain the skill & tier system",
-  "Help me write a post for the board",
-  "What's something interesting to think about tonight?",
+  "Explain the skill system",
+  "Help me write a post",
+  "Something to think about tonight?",
 ];
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/aether-chat`;
 
 export default function BotPage() {
   const { toast } = useToast();
+  const { profile } = useAuth();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
@@ -36,6 +38,7 @@ export default function BotPage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -56,9 +59,7 @@ export default function BotPage() {
     setIsStreaming(true);
 
     // Build conversation history for AI
-    const history = messages
-      .filter((m) => m.id !== 0 || m.content !== messages[0].content) // skip initial if first
-      .map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.content }));
+    const history = messages.map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.content }));
     history.push({ role: "user", content });
 
     const controller = new AbortController();
@@ -132,7 +133,7 @@ export default function BotPage() {
 
       // Final flush
       if (textBuffer.trim()) {
-        for (let raw of textBuffer.split("\n")) {
+        for (const raw of textBuffer.split("\n")) {
           if (!raw || !raw.startsWith("data: ")) continue;
           const jsonStr = raw.slice(6).trim();
           if (jsonStr === "[DONE]") continue;
@@ -151,11 +152,12 @@ export default function BotPage() {
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== "AbortError") {
         toast({ title: "Connection lost", description: "Could not reach Aether. Try again.", variant: "destructive" });
-        // Remove empty placeholder if no content
         setMessages((m) => m.filter((msg) => msg.id !== botId || msg.content));
       }
     } finally {
       setIsStreaming(false);
+      // Re-focus input after response
+      setTimeout(() => inputRef.current?.focus(), 100);
     }
   };
 
@@ -170,34 +172,42 @@ export default function BotPage() {
     }]);
   };
 
+  const displayName = profile?.username ?? "You";
+
   return (
     <AppShell noPadding>
       <div className="flex flex-col h-[calc(100vh-4rem)]">
         {/* Header */}
         <div className="glass border-b border-border/30 px-4 py-3 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center flex-shrink-0">
             <Bot className="w-5 h-5 text-primary" />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <h2 className="font-display text-sm font-medium">Aether AI</h2>
-            <p className="font-ui text-xs text-muted-foreground flex items-center gap-1">
-              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+            <p className="font-ui text-xs text-muted-foreground flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block" />
               Powered by Gemini — Always awake
             </p>
           </div>
-          <Button variant="gothic-ghost" size="icon-sm" onClick={clearChat} title="Clear chat">
-            <RefreshCw className="w-4 h-4" />
+          <Button
+            variant="gothic-ghost"
+            size="icon-sm"
+            onClick={clearChat}
+            title="Clear chat"
+            disabled={isStreaming}
+          >
+            <RefreshCw className={`w-4 h-4 ${isStreaming ? "animate-spin opacity-50" : ""}`} />
           </Button>
         </div>
 
         {/* Suggested prompts */}
-        <div className="px-4 py-2 border-b border-border/20 flex gap-2 overflow-x-auto scrollbar-gothic">
+        <div className="px-4 py-2.5 border-b border-border/20 flex gap-2 overflow-x-auto scrollbar-gothic">
           {SUGGESTED_PROMPTS.map((p) => (
             <button
               key={p}
               onClick={() => sendMessage(p)}
               disabled={isStreaming}
-              className="flex-shrink-0 font-ui text-xs px-3 py-1.5 rounded-full glass text-muted-foreground hover:text-primary hover:border-primary/40 border border-border/30 transition-all duration-200 disabled:opacity-50"
+              className="flex-shrink-0 font-ui text-xs px-3 py-1.5 rounded-full glass text-muted-foreground hover:text-primary hover:border-primary/40 border border-border/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {p}
             </button>
@@ -221,7 +231,9 @@ export default function BotPage() {
                 {msg.role === "bot" ? (
                   <Bot className="w-4 h-4 text-primary" />
                 ) : (
-                  <span className="font-display text-xs text-muted-foreground">Y</span>
+                  <span className="font-display text-xs text-muted-foreground">
+                    {displayName[0].toUpperCase()}
+                  </span>
                 )}
               </div>
               <div className={`max-w-[78%] flex flex-col gap-1 ${msg.role === "user" ? "items-end" : "items-start"}`}>
@@ -252,10 +264,14 @@ export default function BotPage() {
         </div>
 
         {/* Input */}
-        <div className="glass border-t border-border/30 px-4 py-3">
+        <div
+          className="glass border-t border-border/30 px-4 py-3"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
           <div className="flex gap-2 items-end">
             <div className="flex-1">
               <Input
+                ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
@@ -269,13 +285,19 @@ export default function BotPage() {
               size="icon-sm"
               onClick={() => sendMessage()}
               disabled={!input.trim() || isStreaming}
-              className="h-9 w-9"
+              className="h-9 w-9 flex-shrink-0"
+              title="Send message"
             >
-              <Send className="w-4 h-4" />
+              {isStreaming ? (
+                <div className="w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
             </Button>
           </div>
-          <p className="font-ui text-xs text-muted-foreground/40 text-center mt-2">
-            Aether is powered by Google Gemini via Lovable AI.
+          <p className="font-ui text-xs text-muted-foreground/40 text-center mt-2 flex items-center justify-center gap-1">
+            <Sparkles className="w-2.5 h-2.5" />
+            Powered by Google Gemini via Lovable AI
           </p>
         </div>
       </div>
