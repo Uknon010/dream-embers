@@ -76,7 +76,7 @@ export default function Landing() {
           }} />
         ))}
 
-        <div className="relative container text-center max-w-4xl animate-fade-in px-4">
+        <div className="relative container text-center max-w-4xl animate-fade-in px-4" style={{ opacity: 1 }}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <img src={vesperLogo} alt="Vesper" className="w-12 h-12 object-contain animate-float" />
           </div>
