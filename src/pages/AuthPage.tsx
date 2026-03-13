@@ -111,7 +111,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
         />
       ))}
 
-      <div className="w-full max-w-md relative animate-fade-in">
+      <div className="w-full max-w-md relative animate-fade-in" style={{ opacity: 1 }}>
         {/* Logo */}
         <div className="text-center mb-10">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
