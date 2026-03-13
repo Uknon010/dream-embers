@@ -158,7 +158,7 @@ function DMConversation({ username }: { username: string }) {
   const otherColor = otherUser ? colorForUser(otherUser.id) : "hsl(270 40% 55%)";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)]">
+    <div className="flex flex-col flex-1 min-h-0">
       {/* Header */}
       <div className="glass border-b border-border/30 px-4 py-3 flex items-center gap-3">
         <Link to="/messages">
