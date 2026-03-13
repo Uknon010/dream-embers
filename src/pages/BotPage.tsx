@@ -176,7 +176,7 @@ export default function BotPage() {
 
   return (
     <AppShell noPadding>
-      <div className="flex flex-col h-[calc(100vh-4rem)]">
+      <div className="flex flex-col flex-1 min-h-0">
         {/* Header */}
         <div className="glass border-b border-border/30 px-4 py-3 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center flex-shrink-0">

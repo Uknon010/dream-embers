@@ -456,7 +456,17 @@ export default function CommunityPage() {
                       {post.comment_count}
                       {commentsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
-                    <button className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto">
+                    <button
+                      onClick={() => {
+                        const url = `${window.location.origin}/community#${post.id}`;
+                        navigator.clipboard.writeText(url).then(() => {
+                          toast({ title: "Link copied! 🔗" });
+                        }).catch(() => {
+                          toast({ title: "Could not copy link", variant: "destructive" });
+                        });
+                      }}
+                      className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto"
+                    >
                       <Share className="w-4 h-4" />
                     </button>
                   </div>
