@@ -195,10 +195,9 @@
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
-  /* Fade in animation */
+  /* Fade in animation — no base opacity:0 to avoid invisible content if animation fails */
   .animate-fade-in {
     animation: fadeIn 0.5s ease-out forwards;
-    opacity: 0;
   }
 
   .animate-float {
@@ -209,9 +208,13 @@
     animation: pulseGlow 3s ease-in-out infinite;
   }
 
-  /* Reduce motion for users who prefer it */
+  /* Reduce motion — explicitly restore visibility so content is never hidden */
   @media (prefers-reduced-motion: reduce) {
-    .animate-fade-in,
+    .animate-fade-in {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
     .animate-float,
     .animate-pulse-glow,
     .animate-star-twinkle {
