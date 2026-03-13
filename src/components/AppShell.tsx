@@ -129,7 +129,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
           className="fixed inset-0 z-40 md:hidden pt-16"
           style={{ background: "hsl(var(--background) / 0.97)", backdropFilter: "blur(4px)" }}
         >
-          <nav className="container py-4 flex flex-col gap-1 px-4">
+          <nav className="container py-4 flex flex-col gap-1 px-4 pb-20">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
               const badge = getBadge(item.path);
