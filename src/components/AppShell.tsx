@@ -168,14 +168,17 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
       )}
 
       {/* Content */}
-      <main className={cn("flex-1 pt-16", noPadding ? "" : "pb-20 md:pb-4")}>
+      <main className={cn(
+        "flex-1 pt-16 flex flex-col min-h-0",
+        noPadding ? "pb-14 md:pb-0" : "pb-20 md:pb-4"
+      )}>
         {children}
       </main>
 
       {/* Mobile Bottom Bar */}
       <nav
-        className="fixed bottom-0 left-0 right-0 md:hidden glass border-t border-border/30 px-1 z-40"
-        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", paddingTop: "0.5rem" }}
+        className="fixed bottom-0 left-0 right-0 md:hidden glass border-t border-border/30 z-40"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", paddingTop: "0.375rem" }}
       >
         <div className="flex items-center justify-around">
           {NAV_ITEMS.map((item) => {
@@ -185,14 +188,15 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               <Link key={item.path} to={item.path} className="flex-1">
                 <button
                   className={cn(
-                    "w-full flex flex-col items-center gap-0.5 px-1 py-1 rounded-lg transition-all duration-200 relative",
+                    "w-full flex flex-col items-center gap-0.5 px-1 py-2 min-h-[44px] rounded-lg transition-all duration-200 relative",
                     active ? "text-primary" : "text-muted-foreground"
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5", active && "drop-shadow-[0_0_6px_hsl(270_40%_55%/0.6)]")} />
-                  <span className="font-ui text-[10px] leading-none">{item.label}</span>
+                  <item.icon className={cn("w-5 h-5 flex-shrink-0", active && "drop-shadow-[0_0_6px_hsl(270_40%_55%/0.6)]")} />
+                  <span className="font-ui text-[9px] leading-none hidden xs:block">{item.label}</span>
+                  <span className="font-ui text-[9px] leading-none xs:hidden">{item.label}</span>
                   {badge > 0 && (
-                    <span className="absolute top-0 right-1 w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center font-bold">
+                    <span className="absolute top-1 right-[15%] w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center font-bold">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   )}
