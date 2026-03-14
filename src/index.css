@@ -195,8 +195,9 @@
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
-  /* Fade in animation — no base opacity:0 to avoid invisible content if animation fails */
+  /* Fade in animation — opacity:1 base ensures content is always visible even if animation is blocked */
   .animate-fade-in {
+    opacity: 1;
     animation: fadeIn 0.5s ease-out forwards;
   }
 
