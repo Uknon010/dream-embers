@@ -197,8 +197,7 @@
 
   /* Fade in animation — opacity:1 base ensures content is always visible even if animation is blocked */
   .animate-fade-in {
-    opacity: 1;
-    animation: fadeIn 0.5s ease-out forwards;
+    animation: fadeIn 0.4s ease-out forwards;
   }
 
   .animate-float {
