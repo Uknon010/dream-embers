@@ -101,8 +101,8 @@ export default {
           to: { height: "0" },
         },
         fadeIn: {
-          from: { opacity: "0", transform: "translateY(16px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          from: { transform: "translateY(16px)" },
+          to: { transform: "translateY(0)" },
         },
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
