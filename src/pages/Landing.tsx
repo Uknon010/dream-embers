@@ -1,8 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, Users, Sparkles, Moon, Star, Compass, BookOpen, Trophy, Bot } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import vesperLogo from "@/assets/vesper-logo.png";
+import { useAuth } from "@/contexts/AuthContext";
 
 const FEATURES = [
   { icon: MessageCircle, title: "Soulful Chat Rooms", description: "Join intimate rooms built around shared passions — music, philosophy, gaming, and more." },
@@ -34,6 +35,10 @@ const TIERS = [
 const STAR_COUNT = 6;
 
 export default function Landing() {
+  const { user, loading } = useAuth();
+
+  if (!loading && user) return <Navigate to="/rooms" replace />;
+
   return (
     <div className="min-h-screen bg-background" style={{ overflowX: "hidden" }}>
       {/* Navigation */}
