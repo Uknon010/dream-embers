@@ -1,38 +1,73 @@
 import { Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, Users, Sparkles, Moon, Star, Compass, BookOpen, Trophy, Bot } from "lucide-react";
-import heroBg from "@/assets/hero-bg.jpg";
-import vesperLogo from "@/assets/vesper-logo.png";
 import { useAuth } from "@/contexts/AuthContext";
-
-const FEATURES = [
-  { icon: MessageCircle, title: "Soulful Chat Rooms", description: "Join intimate rooms built around shared passions — music, philosophy, gaming, and more." },
-  { icon: Users, title: "Meet Kindred Spirits", description: "Discover people who understand you. No follower counts, no popularity contests." },
-  { icon: Trophy, title: "Skill Progression", description: "Level your skills 1–20 across anime, gaming, music, philosophy and more. Earn Bachelor, Scholar, Master, and Legend ranks." },
-  { icon: Compass, title: "Wander & Discover", description: "Explore random conversations, stumble upon interesting people, let serendipity guide you." },
-  { icon: BookOpen, title: "Community Board", description: "Share thoughts on a calm community board free of algorithms." },
-  { icon: Bot, title: "Aether AI Guide", description: "Your personal guide through the night. Conversation starters, room suggestions, always awake." },
-];
+import {
+  ArrowRight,
+  BookOpen,
+  Brain,
+  Coffee,
+  Flame,
+  Gamepad2,
+  Hash,
+  MessageCircle,
+  Music2,
+} from "lucide-react";
 
 const ROOMS = [
-  { name: "Philosophy", members: "2.1k", color: "hsl(270 40% 55%)" },
-  { name: "Night Music", members: "1.8k", color: "hsl(220 50% 50%)" },
-  { name: "Anime & Manga", members: "3.4k", color: "hsl(330 35% 45%)" },
-  { name: "Deep Tech", members: "1.2k", color: "hsl(200 45% 45%)" },
-  { name: "Late Night Thoughts", members: "4.1k", color: "hsl(280 35% 50%)" },
-  { name: "Gaming Sanctum", members: "2.7k", color: "hsl(160 35% 40%)" },
+  {
+    name: "Philosophy",
+    description: "A good question, a different perspective, and no rush to reach a conclusion.",
+    icon: Brain,
+  },
+  {
+    name: "Night Music",
+    description: "What you're listening to, how you found it, and why it stayed with you.",
+    icon: Music2,
+  },
+  {
+    name: "Gaming Sanctum",
+    description: "Co-op plans, indie recommendations, and the boss fight that took all evening.",
+    icon: Gamepad2,
+  },
+  {
+    name: "Slow Mornings",
+    description: "Coffee, breakfast, small routines, and an easier start to the day.",
+    icon: Coffee,
+  },
 ];
 
-const TIERS = [
-  { badge: "🌱", name: "Initiate", desc: "Begin your journey" },
-  { badge: "📖", name: "Bachelor", desc: "Level 5 in any skill" },
-  { badge: "🎓", name: "Scholar", desc: "Level 9 in any skill" },
-  { badge: "⚔️", name: "Master", desc: "Level 13 in any skill" },
-  { badge: "👑", name: "Legend", desc: "Level 17 in any skill" },
+const REPLIES = [
+  {
+    author: "Theo",
+    initial: "T",
+    time: "11:49 PM",
+    body: "I read it last winter and had the same feeling. The second half completely changed how I understood the first few chapters.",
+  },
+  {
+    author: "Inez",
+    initial: "I",
+    time: "11:56 PM",
+    body: "Adding it to my list. I finished Never Let Me Go last week and want something else that gives me a lot to sit with.",
+  },
 ];
 
-// Reduced star count for mobile performance — 6 instead of 12
-const STAR_COUNT = 6;
+const STEPS = [
+  {
+    number: "01",
+    title: "Pick a room",
+    body: "Start with something you already care about: a book, a game, a record, or a question you keep turning over.",
+  },
+  {
+    number: "02",
+    title: "Read the thread",
+    body: "There is no pressure to jump in immediately. Get a feel for the conversation and reply when you have something to add.",
+  },
+  {
+    number: "03",
+    title: "Come back later",
+    body: "Use the community board for slower thoughts, then return when it suits you. Nothing here is built around keeping you online.",
+  },
+];
 
 export default function Landing() {
   const { user, loading } = useAuth();
@@ -40,161 +75,213 @@ export default function Landing() {
   if (!loading && user) return <Navigate to="/rooms" replace />;
 
   return (
-    <div className="min-h-screen bg-background" style={{ overflowX: "hidden" }}>
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/30">
-        <div className="container flex items-center justify-between h-16">
-          <div className="flex items-center gap-2.5">
-            <img src={vesperLogo} alt="Vesper" className="w-7 h-7 object-contain" />
-            <span className="font-display text-lg font-semibold gradient-text">Vesper</span>
+    <div className="min-h-screen bg-background text-foreground">
+      <nav className="sticky top-0 z-50 border-b border-border bg-background" aria-label="Main navigation">
+        <div className="container flex h-16 max-w-6xl items-center justify-between gap-4">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Vesper home">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/5 text-primary">
+              <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            </span>
+            <span className="font-display text-2xl leading-none">Vesper</span>
+          </Link>
+
+          <div className="hidden items-center gap-7 font-ui text-sm text-muted-foreground md:flex">
+            <a href="#rooms" className="transition-colors hover:text-foreground">Rooms</a>
+            <a href="#how-it-works" className="transition-colors hover:text-foreground">How it works</a>
           </div>
-          <div className="hidden md:flex items-center gap-8 font-ui text-sm text-muted-foreground">
-            <a href="#features" className="hover:text-foreground transition-colors">Features</a>
-            <a href="#tiers" className="hover:text-foreground transition-colors">Tiers</a>
-            <a href="#rooms" className="hover:text-foreground transition-colors">Rooms</a>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link to="/login">
-              <Button variant="ghost" size="sm" className="font-ui text-muted-foreground hover:text-foreground">Sign In</Button>
-            </Link>
-            <Link to="/signup">
-              <Button variant="gothic" size="sm">Join Free</Button>
-            </Link>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Button asChild variant="ghost" size="sm" className="hidden text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex">
+              <Link to="/login">Sign in</Link>
+            </Button>
+            <Button asChild variant="gothic" size="sm">
+              <Link to="/signup">Join Vesper</Link>
+            </Button>
           </div>
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
-        <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url(${heroBg})` }} />
-        <div className="absolute inset-0 bg-background/70" />
-        <div className="absolute inset-0" style={{ background: "var(--gradient-glow)" }} />
-
-        {/* Reduced star count for mobile GPU performance */}
-        {[...Array(STAR_COUNT)].map((_, i) => (
-          <Star key={i} className="absolute text-primary/30 animate-star-twinkle" style={{
-            width: `${8 + (i % 3) * 5}px`,
-            height: `${8 + (i % 3) * 5}px`,
-            top: `${12 + (i * 14) % 76}%`,
-            left: `${6 + (i * 16) % 88}%`,
-            animationDelay: `${i * 0.6}s`,
-          }} />
-        ))}
-
-        <div className="relative container text-center max-w-4xl animate-fade-in px-4" style={{ opacity: 1 }}>
-          <div className="flex items-center justify-center gap-3 mb-8">
-            <img src={vesperLogo} alt="Vesper" className="w-12 h-12 object-contain animate-float" />
-          </div>
-          <div className="inline-flex items-center gap-2 glass rounded-full px-4 py-2 mb-8 text-sm font-ui text-muted-foreground">
-            <Sparkles className="w-3 h-3 text-primary" />
-            A calm space for real connection
-          </div>
-          <h1 className="font-display text-5xl md:text-7xl lg:text-8xl font-semibold mb-6 leading-tight">
-            Where <span className="gradient-text glow-text">Souls</span><br />Find Their Voice
-          </h1>
-          <p className="font-body text-xl md:text-2xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
-            A quiet corner of the internet. Level up your passions, meet kindred spirits, have conversations that matter.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/signup">
-              <Button variant="gothic" size="xl" className="w-full sm:w-auto animate-pulse-glow">
-                <Moon className="w-4 h-4 mr-2" /> Enter Vesper
-              </Button>
-            </Link>
-          </div>
-          <p className="mt-6 font-ui text-xs text-muted-foreground/60">Free forever · No credit card required</p>
-        </div>
-        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
-      </section>
-
-      {/* Features */}
-      <section id="features" className="py-32">
-        <div className="container max-w-6xl">
-          <div className="text-center mb-20">
-            <p className="font-ui text-xs uppercase tracking-widest text-primary mb-4">The Platform</p>
-            <h2 className="font-display text-4xl md:text-5xl font-semibold mb-6">Built for <span className="gradient-text">Depth</span></h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map((feature, i) => (
-              <div key={i} className="glass rounded-2xl p-6 hover:glow-border transition-all duration-500 group">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                  <feature.icon className="w-5 h-5 text-primary" />
-                </div>
-                <h3 className="font-display text-base font-medium mb-2">{feature.title}</h3>
-                <p className="font-body text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+      <main>
+        <section className="border-b border-border">
+          <div className="container grid max-w-6xl gap-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-20 lg:py-28">
+            <div className="min-w-0 animate-fade-in">
+              <div className="mb-6 flex items-center gap-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+                <span className="h-px w-8 bg-primary" aria-hidden="true" />
+                Conversations, not a feed
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <h1 className="max-w-xl font-display text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">
+                A quieter place to talk.
+              </h1>
+              <p className="mt-7 max-w-lg font-body text-lg leading-relaxed text-muted-foreground sm:text-xl">
+                A quiet corner for late-night conversations about books, music, games, and whatever&apos;s keeping you awake.
+              </p>
+              <p className="mt-4 max-w-md font-body text-sm leading-relaxed text-muted-foreground">
+                Drop into a room, read what people are saying, and add something when you&apos;re ready.
+              </p>
 
-      {/* Tiers Section */}
-      <section id="tiers" className="py-32 relative overflow-hidden">
-        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, hsl(270 30% 12% / 0.5) 0%, transparent 70%)" }} />
-        <div className="container max-w-4xl relative">
-          <div className="text-center mb-16">
-            <p className="font-ui text-xs uppercase tracking-widest text-primary mb-4">Skill System</p>
-            <h2 className="font-display text-4xl md:text-5xl font-semibold mb-6">Earn Your <span className="gradient-text">Rank</span></h2>
-            <p className="font-body text-lg text-muted-foreground max-w-lg mx-auto">Level up skills like Anime, Gaming, Music, and Philosophy from 1 to 20. Unlock exclusive perks as you advance.</p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            {TIERS.map((tier, i) => (
-              <div key={i} className="glass rounded-2xl p-4 text-center flex-1 hover:glow-border transition-all duration-300">
-                <div className="text-2xl mb-2">{tier.badge}</div>
-                <h3 className="font-display text-sm font-medium mb-1">{tier.name}</h3>
-                <p className="font-ui text-xs text-muted-foreground">{tier.desc}</p>
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                <Button asChild variant="gothic" size="lg" className="w-full sm:w-auto">
+                  <Link to="/signup">
+                    Find a room
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild variant="gothic-outline" size="lg" className="w-full sm:w-auto">
+                  <a href="#how-it-works">See how it works</a>
+                </Button>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Rooms */}
-      <section id="rooms" className="py-32">
-        <div className="container max-w-6xl">
-          <div className="text-center mb-16">
-            <p className="font-ui text-xs uppercase tracking-widest text-primary mb-4">Live Rooms</p>
-            <h2 className="font-display text-4xl md:text-5xl font-semibold mb-6">Find Your <span className="gradient-text">Tribe</span></h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ROOMS.map((room, i) => (
-              <Link key={i} to="/signup">
-                <div className="glass rounded-2xl p-5 hover:glow-border transition-all duration-500 cursor-pointer group flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-3 h-3 rounded-full animate-pulse" style={{ backgroundColor: room.color, boxShadow: `0 0 8px ${room.color}` }} />
-                    <span className="font-display text-sm">{room.name}</span>
+              <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-ui text-xs text-muted-foreground">
+                <li>No follower counts</li>
+                <li className="before:mr-5 before:text-border before:content-['·']">No algorithmic feed</li>
+                <li className="before:mr-5 before:text-border before:content-['·']">Free to join</li>
+              </ul>
+            </div>
+
+            <div className="min-w-0 animate-fade-in">
+              <div className="overflow-hidden rounded-lg border border-border bg-card shadow-elevated">
+                <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-primary">
+                      <Hash className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-ui text-sm font-medium">Late Night Thoughts</p>
+                      <p className="font-ui text-[11px] text-muted-foreground">Sample room thread</p>
+                    </div>
                   </div>
-                  <span className="font-ui text-xs text-muted-foreground">{room.members} drifters</span>
+                  <span className="flex shrink-0 items-center gap-1.5 font-ui text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                    Thread
+                  </span>
                 </div>
+
+                <article className="p-4 sm:p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-ui text-xs font-medium text-primary">
+                      M
+                    </span>
+                    <div>
+                      <p className="font-ui text-sm font-medium">Mara</p>
+                      <p className="font-ui text-[11px] text-muted-foreground">11:42 PM</p>
+                    </div>
+                  </div>
+                  <p className="mt-4 break-words font-body text-[15px] leading-7 text-foreground/90">
+                    I keep thinking about the last chapter of <em>The Left Hand of Darkness</em>. Has anyone else read it more than once? I suspect I missed half of it the first time.
+                  </p>
+                  <div className="mt-4 flex items-center gap-2 font-ui text-[11px] text-muted-foreground">
+                    <BookOpen className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} aria-hidden="true" />
+                    Books after midnight
+                  </div>
+                </article>
+
+                <div className="ml-5 border-l border-border pl-4 pr-4 sm:ml-8 sm:pl-6 sm:pr-6">
+                  {REPLIES.map((reply) => (
+                    <article key={reply.author} className="border-t border-border/70 py-5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-secondary font-ui text-[10px] font-medium text-muted-foreground">
+                          {reply.initial}
+                        </span>
+                        <p className="font-ui text-xs font-medium">{reply.author}</p>
+                        <span className="font-ui text-[10px] text-muted-foreground">{reply.time}</span>
+                      </div>
+                      <p className="mt-3 break-words font-body text-sm leading-6 text-muted-foreground">
+                        {reply.body}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+
+                <Link
+                  to="/signup"
+                  className="group flex items-center gap-3 border-t border-border bg-secondary/45 px-4 py-4 transition-colors hover:bg-secondary sm:px-5"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border font-ui text-[10px] text-muted-foreground">
+                    You
+                  </span>
+                  <span className="min-w-0 flex-1 font-ui text-sm text-muted-foreground">Join the conversation</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <p className="mt-3 font-ui text-[11px] leading-relaxed text-muted-foreground">
+                A preview of a Vesper thread: one room, a few replies, and nothing competing for your attention.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="rooms" className="scroll-mt-20 border-b border-border">
+          <div className="container max-w-6xl py-16 sm:py-24">
+            <div className="grid gap-5 md:grid-cols-2 md:items-end">
+              <div>
+                <p className="mb-4 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Rooms</p>
+                <h2 className="font-display text-4xl leading-tight sm:text-5xl">Pick a topic. Start anywhere.</h2>
+              </div>
+              <p className="max-w-md font-body text-base leading-relaxed text-muted-foreground md:justify-self-end">
+                Each room has a subject, not a popularity score. Browse what sounds interesting and see where the conversation goes.
+              </p>
+            </div>
+
+            <div className="mt-12 border-t border-border">
+              {ROOMS.map((room) => (
+                <Link
+                  key={room.name}
+                  to="/signup"
+                  className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-5 transition-colors hover:bg-card/60 sm:gap-5 sm:px-3"
+                >
+                  <room.icon className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h3 className="font-ui text-sm font-medium sm:text-base">{room.name}</h3>
+                    <p className="mt-1 font-body text-sm leading-6 text-muted-foreground">{room.description}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="scroll-mt-20 border-b border-border">
+          <div className="container grid max-w-6xl gap-12 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div>
+              <p className="mb-4 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">How it works</p>
+              <h2 className="max-w-sm font-display text-4xl leading-tight sm:text-5xl">A social app with fewer moving parts.</h2>
+            </div>
+            <div className="border-t border-border">
+              {STEPS.map((step) => (
+                <div key={step.number} className="grid gap-3 border-b border-border py-6 sm:grid-cols-[3rem_10rem_minmax(0,1fr)] sm:gap-5">
+                  <span className="font-display text-lg italic text-primary">{step.number}</span>
+                  <h3 className="font-ui text-sm font-medium">{step.title}</h3>
+                  <p className="font-body text-sm leading-6 text-muted-foreground">{step.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div className="container flex max-w-6xl flex-col items-start gap-7 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="font-display text-4xl sm:text-5xl">The room is open.</h2>
+              <p className="mt-3 font-body text-base text-muted-foreground">Make an account and join the conversation.</p>
+            </div>
+            <Button asChild variant="gothic" size="lg" className="w-full shrink-0 sm:w-auto">
+              <Link to="/signup">
+                Create your account
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            ))}
+            </Button>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* CTA */}
-      <section className="py-32 relative overflow-hidden">
-        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 50%, hsl(270 40% 20% / 0.3) 0%, transparent 70%)" }} />
-        <div className="container max-w-2xl text-center relative">
-          <img src={vesperLogo} alt="Vesper" className="w-14 h-14 mx-auto mb-6 animate-float object-contain" />
-          <h2 className="font-display text-4xl md:text-5xl font-semibold mb-6">The Night is<br /><span className="gradient-text">Waiting for You</span></h2>
-          <p className="font-body text-lg text-muted-foreground mb-10">Join thousands of thoughtful people. Level your skills. Build your legend.</p>
-          <Link to="/signup"><Button variant="gothic" size="xl" className="animate-pulse-glow">Begin Your Journey</Button></Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-border/30 py-12">
-        <div className="container max-w-6xl flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <img src={vesperLogo} alt="Vesper" className="w-5 h-5 object-contain" />
-            <span className="font-display text-sm gradient-text">Vesper</span>
+      <footer className="border-t border-border">
+        <div className="container flex max-w-6xl flex-col gap-4 py-8 font-ui text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2 text-foreground">
+            <Flame className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} aria-hidden="true" />
+            <span className="font-display text-lg">Vesper</span>
           </div>
-          <p className="font-ui text-xs text-muted-foreground">© 2026 Vesper · A quiet place for real connection</p>
-          <div className="flex gap-6 font-ui text-xs text-muted-foreground">
-            <a href="#" className="hover:text-foreground transition-colors">Privacy</a>
-            <a href="#" className="hover:text-foreground transition-colors">Terms</a>
-          </div>
+          <p className="font-ui text-xs">© 2026 Vesper. Built for unhurried conversation.</p>
         </div>
       </footer>
     </div>

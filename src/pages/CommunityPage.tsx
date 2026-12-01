@@ -37,9 +37,9 @@ type Reaction = {
 const REACTION_EMOJIS = ["🔥", "❤️", "💭", "✨", "👻", "🌙"];
 
 const colorForUser = (userId: string) => {
-  const hues = [270, 220, 330, 250, 160, 200, 30, 15];
-  const idx = (userId.charCodeAt(0) + userId.charCodeAt(1)) % hues.length;
-  return `hsl(${hues[idx]} 40% 55%)`;
+  const colors = ["#b37a6d", "#81947f", "#a49478", "#91867a", "#7f9096", "#b08a76", "#d4845a", "#9b8868"];
+  const idx = (userId.charCodeAt(0) + userId.charCodeAt(1)) % colors.length;
+  return colors[idx];
 };
 
 const timeAgo = (dateStr: string) => {

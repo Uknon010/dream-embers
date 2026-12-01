@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import { getTierForLevel } from "@/lib/skillSystem";
 
 interface TierBannerProps {
@@ -13,33 +12,32 @@ export default function TierBanner({ highestLevel, username, size = "lg" }: Tier
   if (size === "sm") {
     return (
       <span
-        className="inline-flex items-center gap-1 font-ui text-xs px-2 py-0.5 rounded-full border"
+        className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border bg-secondary px-2 py-0.5 font-ui text-xs"
         style={{
-          backgroundColor: `${tier.color}15`,
-          borderColor: `${tier.color}40`,
+          borderColor: `color-mix(in srgb, ${tier.color} 45%, transparent)`,
           color: tier.color,
-          boxShadow: `0 0 6px ${tier.glowColor}`,
         }}
       >
-        {tier.badge} {tier.name}
+        <span className="font-semibold">{tier.numeral}</span>
+        <span>{tier.name}</span>
       </span>
     );
   }
 
   return (
     <div
-      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border font-ui text-sm"
+      className="flex w-full min-w-0 max-w-full items-start gap-3 rounded-lg border bg-secondary px-4 py-2 font-ui text-sm sm:w-fit sm:items-center"
       style={{
-        background: `linear-gradient(135deg, ${tier.color}10, ${tier.color}05)`,
-        borderColor: `${tier.color}40`,
+        borderColor: `color-mix(in srgb, ${tier.color} 45%, transparent)`,
         color: tier.color,
-        boxShadow: `0 0 20px ${tier.glowColor}`,
       }}
     >
-      <span className="text-lg">{tier.badge}</span>
-      <div>
+      <span className="shrink-0 text-lg font-semibold leading-none">{tier.numeral}</span>
+      <div className="min-w-0">
         <div className="font-semibold">{tier.name}</div>
-        <div className="text-xs opacity-70">Level {highestLevel} · {username}</div>
+        <div className="min-w-0 break-words text-xs text-muted-foreground">
+          Level {highestLevel} · <span className="[overflow-wrap:anywhere]">{username}</span>
+        </div>
       </div>
     </div>
   );

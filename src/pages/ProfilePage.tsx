@@ -128,7 +128,7 @@ export default function ProfilePage() {
       setUserSkills(userSkills.map((s) => s.id === skill.id ? { ...s, level: newLevel, xp: 0 } : s));
       const tier = getTierForLevel(newLevel);
       toast({
-        title: `Level Up! ${tier.badge} ${tier.name}`,
+        title: `Level Up! ${tier.numeral} ${tier.name}`,
         description: `${skill.skill_name} is now Level ${newLevel}!`,
       });
     }
@@ -154,7 +154,7 @@ export default function ProfilePage() {
       toast({ title: "Error saving profile", description: error.message, variant: "destructive" });
     } else {
       setProfile(draft);
-      toast({ title: "Profile saved ✨" });
+      toast({ title: "Profile saved" });
       setEditing(false);
     }
     setSaving(false);
@@ -172,20 +172,13 @@ export default function ProfilePage() {
 
         {/* Profile Header Card */}
         <div className="glass rounded-2xl mb-6 relative overflow-hidden">
-          <div className="h-20 bg-gradient-to-r from-primary/20 via-primary/10 to-accent/10 relative">
-            <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 30% 50%, hsl(270 40% 40% / 0.3) 0%, transparent 70%)" }} />
-          </div>
+          <div className="h-20 border-b border-border bg-secondary" />
 
           <div className="px-6 pb-6 -mt-10 relative">
             <div className="flex items-end justify-between mb-4">
               {/* Avatar */}
               <div className="relative">
-                <div
-                  className="w-20 h-20 rounded-full bg-primary/20 border-4 border-background flex items-center justify-center font-display text-3xl text-primary transition-all duration-300"
-                  style={{
-                    boxShadow: userSkills.length > 0 ? `0 0 20px ${getTierForLevel(highestLevel).glowColor}` : undefined,
-                  }}
-                >
+                <div className="w-20 h-20 rounded-full bg-primary/20 border-4 border-background flex items-center justify-center font-display text-3xl text-primary transition-all duration-300">
                   {profile.username ? profile.username[0].toUpperCase() : "?"}
                 </div>
                 {editing && (
@@ -326,7 +319,7 @@ export default function ProfilePage() {
                       <SkillBadge
                         key={skill.id}
                         skillName={skillDef.label}
-                        skillEmoji={skillDef.emoji}
+                        skillIcon={skillDef.icon}
                         skillColor={skillDef.color}
                         level={skill.level}
                         xp={skill.xp}
@@ -358,7 +351,7 @@ export default function ProfilePage() {
                           : "border-border/30 text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <span>{skill.emoji}</span>
+                      <skill.icon className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       {skill.label}
                     </button>
                   ))}
@@ -400,7 +393,7 @@ export default function ProfilePage() {
                     <div className="flex items-start justify-between gap-4 mb-3">
                       <SkillBadge
                         skillName={skillDef.label}
-                        skillEmoji={skillDef.emoji}
+                        skillIcon={skillDef.icon}
                         skillColor={skillDef.color}
                         level={skill.level}
                         xp={skill.xp}
@@ -455,10 +448,10 @@ export default function ProfilePage() {
                 <div
                   key={tier.name}
                   className={`glass rounded-2xl p-5 transition-all duration-300 ${isUnlocked ? "border border-primary/10" : "opacity-50"}`}
-                  style={isUnlocked ? { boxShadow: `0 0 20px ${tier.glowColor}` } : undefined}
+                  style={isUnlocked ? { borderColor: tier.color } : undefined}
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <span className="text-2xl">{tier.badge}</span>
+                    <span className="w-8 shrink-0 font-display text-xl font-semibold" style={{ color: tier.color }}>{tier.numeral}</span>
                     <div>
                       <h3 className="font-display text-base font-semibold" style={{ color: tier.color }}>{tier.name}</h3>
                       <p className="font-ui text-xs text-muted-foreground">Levels {tier.minLevel}–{tier.maxLevel}</p>

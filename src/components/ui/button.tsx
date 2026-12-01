@@ -15,11 +15,11 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        // Gothic custom variants
+        // Legacy variant names, restyled as quiet ember actions.
         gothic:
-          "font-ui bg-gradient-to-r from-primary to-[hsl(250_45%_45%)] text-primary-foreground shadow-glow hover:shadow-glow-lg hover:scale-[1.02] active:scale-[0.98]",
+          "font-ui border border-primary bg-primary text-primary-foreground hover:bg-primary/90",
         "gothic-outline":
-          "font-ui border border-primary/40 bg-transparent text-foreground hover:border-primary hover:bg-primary/10 hover:shadow-glow",
+          "font-ui border border-border bg-transparent text-foreground hover:border-primary/70 hover:bg-primary/5",
         "gothic-ghost":
           "font-ui bg-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/50",
         "gothic-destructive":

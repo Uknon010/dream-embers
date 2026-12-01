@@ -28,12 +28,12 @@ const iconForType = (type: string) => {
 
 const colorForType = (type: string) => {
   switch (type) {
-    case "message": return "hsl(270 40% 55%)";
-    case "like": return "hsl(330 40% 50%)";
-    case "mention": return "hsl(220 50% 55%)";
-    case "invite": return "hsl(160 40% 45%)";
-    case "follow": return "hsl(200 50% 55%)";
-    default: return "hsl(200 45% 50%)";
+    case "message": return "#d4845a";
+    case "like": return "#b37a6d";
+    case "mention": return "#a49478";
+    case "invite": return "#81947f";
+    case "follow": return "#7f9096";
+    default: return "#91867a";
   }
 };
 

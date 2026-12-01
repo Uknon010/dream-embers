@@ -3,17 +3,30 @@ import { Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Users, Globe, Moon, Flame, Music, BookOpen, Gamepad2, Brain, Coffee, Sparkles, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  Brain,
+  Clapperboard,
+  Coffee,
+  Cpu,
+  Flame,
+  Gamepad2,
+  Globe,
+  Moon,
+  Music2,
+  Plus,
+  Search,
+} from "lucide-react";
 
 const ROOMS = [
-  { id: "philosophy", name: "Philosophy", description: "Deep thoughts, existential questions, big ideas", members: 2143, active: 12, icon: Brain, color: "hsl(270 40% 55%)" },
-  { id: "night-music", name: "Night Music", description: "Late night listening sessions and music appreciation", members: 1820, active: 8, icon: Music, color: "hsl(220 50% 55%)" },
-  { id: "anime", name: "Anime & Manga", description: "All things anime — seasonal discussions, classics, recommendations", members: 3412, active: 24, icon: Sparkles, color: "hsl(330 40% 50%)" },
-  { id: "late-night", name: "Late Night Thoughts", description: "The thoughts that keep you awake at 3am", members: 4103, active: 31, icon: Moon, color: "hsl(250 35% 55%)" },
-  { id: "gaming", name: "Gaming Sanctum", description: "Strategy, RPGs, indie gems — all platforms welcome", members: 2719, active: 19, icon: Gamepad2, color: "hsl(160 40% 45%)" },
-  { id: "tech", name: "Deep Tech", description: "Technology, programming, AI, and the future", members: 1248, active: 7, icon: BookOpen, color: "hsl(200 50% 50%)" },
-  { id: "coffee", name: "Slow Mornings", description: "Coffee, tea, and the art of doing nothing", members: 891, active: 4, icon: Coffee, color: "hsl(30 40% 45%)" },
-  { id: "trending", name: "Trending", description: "What the community is buzzing about right now", members: 5231, active: 47, icon: Flame, color: "hsl(15 60% 50%)" },
+  { id: "philosophy", name: "Philosophy", description: "Questions, ideas, and thoughtful disagreement without the debate-club atmosphere.", icon: Brain },
+  { id: "night-music", name: "Night Music", description: "Share what you're listening to, trade recommendations, and talk about the records you keep replaying.", icon: Music2 },
+  { id: "anime", name: "Anime & Manga", description: "Seasonal shows, enduring classics, manga picks, and spoiler-friendly discussions.", icon: Clapperboard },
+  { id: "late-night", name: "Late Night Thoughts", description: "The unfinished thoughts, small worries, and unexpected ideas that surface after dark.", icon: Moon },
+  { id: "gaming", name: "Gaming Sanctum", description: "Co-op plans, strategy, RPGs, and indie finds across every platform.", icon: Gamepad2 },
+  { id: "tech", name: "Deep Tech", description: "Programming, new tools, AI, and careful conversations about where technology is heading.", icon: Cpu },
+  { id: "coffee", name: "Slow Mornings", description: "Coffee, tea, breakfast, and the small routines that make a morning feel manageable.", icon: Coffee },
+  { id: "trending", name: "Trending Topics", description: "A general room for current events and the subjects people want to talk through together.", icon: Flame },
 ];
 
 const INTERESTS = ["All", "Philosophy", "Music", "Anime", "Gaming", "Tech", "Lifestyle"];
@@ -22,42 +35,50 @@ export default function RoomsPage() {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
 
-  const filtered = ROOMS.filter((r) => {
-    const matchesSearch = r.name.toLowerCase().includes(search.toLowerCase()) || r.description.toLowerCase().includes(search.toLowerCase());
-    const matchesFilter = activeFilter === "All" || r.name.toLowerCase().includes(activeFilter.toLowerCase()) || r.description.toLowerCase().includes(activeFilter.toLowerCase());
+  const filtered = ROOMS.filter((room) => {
+    const query = search.trim().toLowerCase();
+    const matchesSearch = room.name.toLowerCase().includes(query) || room.description.toLowerCase().includes(query);
+    const matchesFilter = activeFilter === "All"
+      || room.name.toLowerCase().includes(activeFilter.toLowerCase())
+      || room.description.toLowerCase().includes(activeFilter.toLowerCase())
+      || (activeFilter === "Lifestyle" && room.id === "coffee");
     return matchesSearch && matchesFilter;
   });
 
   return (
     <AppShell>
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-10">
-          <h1 className="font-display text-3xl font-semibold mb-2">Chat Rooms</h1>
-          <p className="font-body text-muted-foreground">Find your people. Every room is a sanctuary.</p>
+      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+        <div className="mb-8 max-w-2xl">
+          <p className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Conversations by topic</p>
+          <h1 className="font-display text-4xl leading-tight sm:text-5xl">Find a room.</h1>
+          <p className="mt-3 font-body text-base text-muted-foreground">
+            Browse a subject, read the thread, and join in when you&apos;re ready. Every room is open to everyone.
+          </p>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+        <div className="relative mb-5">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Search rooms..."
+            type="search"
+            aria-label="Search rooms"
+            placeholder="Search by room or topic"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 bg-muted/50 border-border/50 font-ui"
+            onChange={(event) => setSearch(event.target.value)}
+            className="border-border bg-card pl-10 font-ui placeholder:text-muted-foreground/70 focus-visible:ring-primary/60"
           />
         </div>
 
-        {/* Interest filters */}
-        <div className="flex gap-2 flex-wrap mb-8 overflow-x-auto pb-1 scrollbar-gothic">
+        <div className="mb-8 flex flex-wrap gap-2" aria-label="Filter rooms by interest">
           {INTERESTS.map((interest) => (
             <button
               key={interest}
+              type="button"
+              aria-pressed={activeFilter === interest}
               onClick={() => setActiveFilter(interest)}
-              className={`px-4 py-1.5 rounded-full font-ui text-xs transition-all duration-200 flex-shrink-0 ${
+              className={`rounded-md border px-3.5 py-1.5 font-ui text-xs transition-colors ${
                 activeFilter === interest
-                  ? "bg-primary text-primary-foreground shadow-glow"
-                  : "glass text-muted-foreground hover:text-foreground hover:border-primary/30"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
               }`}
             >
               {interest}
@@ -65,66 +86,58 @@ export default function RoomsPage() {
           ))}
         </div>
 
-        {/* Rooms Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filtered.map((room) => (
-            <Link key={room.id} to={`/rooms/${room.id}`}>
-              <div className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300 cursor-pointer group h-full">
+            <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
+              <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5 transition-colors group-hover:border-primary/55 group-hover:bg-secondary/35">
                 <div className="flex items-start gap-4">
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-110"
-                    style={{ backgroundColor: `${room.color}20`, border: `1px solid ${room.color}30` }}
-                  >
-                    <room.icon className="w-6 h-6" style={{ color: room.color }} />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-primary">
+                    <room.icon className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-display text-sm font-medium truncate">{room.name}</h3>
-                      <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-                    </div>
-                    <p className="font-body text-xs text-muted-foreground mb-3 leading-relaxed line-clamp-2">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-ui text-base font-medium">{room.name}</h2>
+                    <p className="mt-2 font-body text-sm leading-6 text-muted-foreground">
                       {room.description}
                     </p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4 font-ui text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Users className="w-3 h-3" />
-                          {room.members.toLocaleString()}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-green-500/80 animate-pulse" />
-                          {room.active} online
-                        </span>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200" />
-                    </div>
                   </div>
                 </div>
-              </div>
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4 font-ui text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                    Public room
+                  </span>
+                  <span className="flex items-center gap-1.5 text-foreground/75 transition-colors group-hover:text-primary">
+                    Enter room
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </article>
             </Link>
           ))}
         </div>
 
         {filtered.length === 0 && (
-          <div className="text-center py-20 text-muted-foreground">
-            <Moon className="w-10 h-10 mx-auto mb-4 opacity-30" />
-            <p className="font-body">No rooms found. Try a different search.</p>
+          <div className="border-y border-border py-16 text-center text-muted-foreground">
+            <Search className="mx-auto mb-4 h-8 w-8 opacity-50" strokeWidth={1.4} aria-hidden="true" />
+            <p className="font-body">No rooms match that search.</p>
             <button
+              type="button"
               onClick={() => { setSearch(""); setActiveFilter("All"); }}
-              className="mt-4 font-ui text-xs text-primary hover:underline"
+              className="mt-4 font-ui text-xs text-primary underline-offset-4 hover:underline"
             >
-              Clear filters
+              Clear search and filters
             </button>
           </div>
         )}
 
-        {/* Create Room CTA */}
-        <div className="mt-10 glass rounded-2xl p-6 text-center border border-dashed border-border/40">
-          <h3 className="font-display text-lg mb-2">Start a New Sanctuary</h3>
-          <p className="font-body text-sm text-muted-foreground mb-4">Create a room for your niche community.</p>
-          <Button variant="gothic-outline">
-            <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-            Create Room
+        <div className="mt-10 rounded-lg border border-dashed border-border bg-card/50 p-6 text-center">
+          <h2 className="font-ui text-base font-medium">Have a different topic in mind?</h2>
+          <p className="mx-auto mt-2 max-w-md font-body text-sm text-muted-foreground">
+            Start a room for the conversation you would like to have.
+          </p>
+          <Button variant="gothic-outline" className="mt-5">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Create a room
           </Button>
         </div>
       </div>

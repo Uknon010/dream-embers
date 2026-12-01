@@ -3,80 +3,78 @@
 @tailwind utilities;
 
 /* ============================================
-   DREAMY GOTHIC DESIGN SYSTEM
-   All colors are HSL.
-   Fonts loaded via <link> in index.html (non-blocking)
+   VESPER / EMBER DESIGN SYSTEM
+   Matte surfaces, editorial type, quiet accents.
+   Color tokens are HSL channels for Tailwind opacity support.
    ============================================ */
 
 @layer base {
   :root {
-    /* Core backgrounds */
-    --background: 240 15% 6%;
-    --foreground: 270 20% 92%;
+    color-scheme: dark;
 
-    --card: 240 14% 9%;
-    --card-foreground: 270 20% 92%;
+    /* Warm obsidian and bone (#111010 / #ece6dc) */
+    --background: 0 2.9% 6.5%;
+    --foreground: 36 29.6% 89.4%;
 
-    --popover: 240 14% 9%;
-    --popover-foreground: 270 20% 92%;
+    /* Charcoal paper (#161413) */
+    --card: 20 7.3% 8%;
+    --card-foreground: 36 29.6% 89.4%;
+    --popover: 20 7.3% 8%;
+    --popover-foreground: 36 29.6% 89.4%;
 
-    /* Primary: deep lavender/purple */
-    --primary: 270 40% 55%;
-    --primary-foreground: 270 20% 96%;
+    /* Restrained ember (#d4845a) with dark text for contrast */
+    --primary: 20.7 58.7% 59.2%;
+    --primary-foreground: 24 24% 9%;
 
-    /* Secondary: charcoal surface */
-    --secondary: 240 12% 14%;
-    --secondary-foreground: 270 15% 80%;
+    /* Tactile, flat surfaces */
+    --secondary: 30 10% 12%;
+    --secondary-foreground: 34 18% 82%;
+    --muted: 26 9% 11%;
+    --muted-foreground: 30 8% 62%;
 
-    /* Muted */
-    --muted: 240 12% 12%;
-    --muted-foreground: 270 10% 55%;
+    /* Muted sage for secondary highlights */
+    --accent: 86 8% 54%;
+    --accent-foreground: 0 2.9% 6.5%;
 
-    /* Accent: muted wine/burgundy */
-    --accent: 330 35% 35%;
-    --accent-foreground: 270 20% 95%;
+    --destructive: 5 48% 48%;
+    --destructive-foreground: 36 29.6% 94%;
 
-    --destructive: 0 62% 45%;
-    --destructive-foreground: 0 0% 98%;
+    --border: 30 10% 20%;
+    --input: 30 10% 20%;
+    --ring: 20.7 58.7% 59.2%;
 
-    --border: 270 15% 18%;
-    --input: 240 14% 12%;
-    --ring: 270 40% 55%;
+    --radius: 0.5rem;
 
-    --radius: 0.75rem;
+    --sidebar-background: 0 2.9% 6.5%;
+    --sidebar-foreground: 30 12% 76%;
+    --sidebar-primary: 20.7 58.7% 59.2%;
+    --sidebar-primary-foreground: 24 24% 9%;
+    --sidebar-accent: 30 10% 12%;
+    --sidebar-accent-foreground: 36 29.6% 89.4%;
+    --sidebar-border: 30 10% 20%;
+    --sidebar-ring: 20.7 58.7% 59.2%;
 
-    /* Sidebar */
-    --sidebar-background: 240 15% 7%;
-    --sidebar-foreground: 270 15% 80%;
-    --sidebar-primary: 270 40% 55%;
-    --sidebar-primary-foreground: 270 20% 96%;
-    --sidebar-accent: 240 12% 13%;
-    --sidebar-accent-foreground: 270 15% 80%;
-    --sidebar-border: 270 15% 16%;
-    --sidebar-ring: 270 40% 55%;
+    /* Legacy token names retained for existing components. */
+    --glow-primary: 20.7 58.7% 59.2%;
+    --glow-accent: 86 8% 54%;
+    --surface-glass: 20 7.3% 8%;
+    --surface-elevated: 30 10% 12%;
 
-    /* Custom gothic tokens */
-    --glow-primary: 270 40% 55%;
-    --glow-accent: 220 50% 50%;
-    --surface-glass: 240 14% 10%;
-    --surface-elevated: 240 12% 13%;
+    /* Flat fills rather than luminous gradients. */
+    --gradient-hero: linear-gradient(135deg, hsl(var(--background)), hsl(var(--card)));
+    --gradient-card: linear-gradient(145deg, hsl(var(--card)), hsl(var(--card)));
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary)));
+    --gradient-accent: linear-gradient(135deg, hsl(var(--accent)), hsl(var(--accent)));
+    --gradient-glow: none;
 
-    /* Gradients stored as CSS variables */
-    --gradient-hero: linear-gradient(135deg, hsl(240 15% 6%) 0%, hsl(260 20% 10%) 50%, hsl(240 15% 6%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(240 14% 10%), hsl(240 12% 8%));
-    --gradient-primary: linear-gradient(135deg, hsl(270 40% 50%), hsl(250 45% 45%));
-    --gradient-accent: linear-gradient(135deg, hsl(330 35% 30%), hsl(280 35% 35%));
-    --gradient-glow: radial-gradient(ellipse at 50% 0%, hsl(270 40% 30% / 0.3) 0%, transparent 70%);
+    /* Only physical, close shadows remain; there are no glow shadows. */
+    --shadow-glow: none;
+    --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.24);
+    --shadow-elevated: 0 16px 40px hsl(0 0% 0% / 0.28);
 
-    /* Shadows */
-    --shadow-glow: 0 0 40px hsl(270 40% 40% / 0.25);
-    --shadow-card: 0 8px 32px hsl(240 15% 3% / 0.6);
-    --shadow-elevated: 0 20px 60px hsl(240 15% 3% / 0.8);
-
-    /* Typography */
-    --font-display: 'Cinzel', serif;
-    --font-body: 'Crimson Text', serif;
-    --font-ui: 'Inter', sans-serif;
+    --font-display: "Newsreader", Georgia, serif;
+    --font-body: "Inter", system-ui, sans-serif;
+    --font-ui: "Inter", system-ui, sans-serif;
   }
 }
 
@@ -92,89 +90,82 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-ui);
-    /* REMOVED: background-attachment: fixed — causes blank screens on iOS Safari */
-    background-image: var(--gradient-glow);
-    background-attachment: scroll;
+    background-image: none;
     min-height: 100vh;
     -webkit-text-size-adjust: 100%;
-    /* Prevent horizontal scroll on mobile */
-    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2 {
     font-family: var(--font-display);
-    letter-spacing: 0.02em;
+    font-weight: 400;
+    letter-spacing: -0.025em;
   }
 
-  p, blockquote {
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-ui);
+    letter-spacing: -0.01em;
+  }
+
+  p,
+  blockquote {
     font-family: var(--font-body);
-    font-size: 1.05rem;
+    font-size: 1rem;
     line-height: 1.7;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.28);
+    color: hsl(var(--foreground));
   }
 }
 
 @layer utilities {
-  /* Glass morphism utility */
+  /* Backwards-compatible surface utilities, now flat and matte. */
   .glass {
-    background: hsl(var(--surface-glass) / 0.8);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid hsl(var(--border) / 0.5);
-  }
-
-  /* Reduce blur intensity on mobile for performance */
-  @media (max-width: 768px) {
-    .glass {
-      background: hsl(var(--surface-glass));
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-
-    .glass-subtle {
-      background: hsl(var(--surface-elevated));
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
   }
 
   .glass-subtle {
-    background: hsl(var(--surface-glass) / 0.5);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    border: 1px solid hsl(var(--border) / 0.3);
+    background: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
   }
 
-  /* Glow effects */
+  /* Legacy effect names intentionally resolve to quiet border/text states. */
   .glow-primary {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+    box-shadow: none;
   }
 
   .glow-text {
-    text-shadow: 0 0 30px hsl(var(--primary) / 0.5), 0 0 60px hsl(var(--primary) / 0.2);
+    text-shadow: none;
   }
 
   .glow-border {
-    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.4), 0 0 20px hsl(var(--primary) / 0.15);
+    border-color: hsl(var(--primary) / 0.65);
+    box-shadow: none;
   }
 
-  /* Gradient text */
   .gradient-text {
-    background: var(--gradient-primary);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: hsl(var(--foreground));
+    background: none;
+    -webkit-text-fill-color: currentColor;
   }
 
   .gradient-text-accent {
-    background: var(--gradient-accent);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: hsl(var(--primary));
+    background: none;
+    -webkit-text-fill-color: currentColor;
   }
 
-  /* Atmospheric noise texture */
+  /* A restrained paper grain for opted-in surfaces. */
   .noise::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
@@ -182,27 +173,27 @@
     z-index: 0;
   }
 
-  /* Scrollbar */
   .scrollbar-gothic::-webkit-scrollbar {
     width: 4px;
   }
+
   .scrollbar-gothic::-webkit-scrollbar-track {
     background: hsl(var(--muted));
   }
+
   .scrollbar-gothic::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary) / 0.5);
+    background: hsl(var(--border));
     border-radius: 2px;
   }
+
   .scrollbar-gothic::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary) / 0.8);
+    background: hsl(var(--primary) / 0.7);
   }
 
-  /* Safe area bottom padding for mobile input areas */
   .pb-safe {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
-  /* Fade in animation — opacity:1 base ensures content is always visible even if animation is blocked */
   .animate-fade-in {
     animation: fadeIn 0.4s ease-out forwards;
   }
@@ -211,19 +202,18 @@
     animation: float 6s ease-in-out infinite;
   }
 
-  .animate-pulse-glow {
-    animation: pulseGlow 3s ease-in-out infinite;
-  }
-
-  /* Reduce motion — explicitly restore visibility so content is never hidden */
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
     .animate-fade-in {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;
     }
+
     .animate-float,
-    .animate-pulse-glow,
     .animate-star-twinkle {
       animation: none !important;
     }
@@ -231,18 +221,13 @@
 }
 
 @keyframes fadeIn {
-  from { transform: translateY(16px); }
+  from { transform: translateY(12px); }
   to { transform: translateY(0); }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 20px hsl(270 40% 40% / 0.2); }
-  50% { box-shadow: 0 0 40px hsl(270 40% 40% / 0.4), 0 0 80px hsl(270 40% 40% / 0.15); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes shimmer {
