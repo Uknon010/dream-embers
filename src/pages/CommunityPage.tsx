@@ -137,12 +137,10 @@ export default function CommunityPage() {
     const liked = likedIds.has(post.id);
     if (liked) {
       await supabase.from("post_likes").delete().eq("post_id", post.id).eq("user_id", user.id);
-      await supabase.from("posts").update({ like_count: Math.max(0, post.like_count - 1) }).eq("id", post.id);
       setLikedIds((s) => { const n = new Set(s); n.delete(post.id); return n; });
       setPosts((ps) => ps.map((p) => p.id === post.id ? { ...p, like_count: Math.max(0, p.like_count - 1) } : p));
     } else {
       await supabase.from("post_likes").insert({ post_id: post.id, user_id: user.id });
-      await supabase.from("posts").update({ like_count: post.like_count + 1 }).eq("id", post.id);
       setLikedIds((s) => new Set(s).add(post.id));
       setPosts((ps) => ps.map((p) => p.id === post.id ? { ...p, like_count: p.like_count + 1 } : p));
     }
@@ -242,7 +240,6 @@ export default function CommunityPage() {
       setComments((c) => ({ ...c, [postId]: [...(c[postId] ?? []), data] }));
       setCommentInputs((ci) => ({ ...ci, [postId]: "" }));
       setPosts((ps) => ps.map((p) => p.id === postId ? { ...p, comment_count: p.comment_count + 1 } : p));
-      await supabase.from("posts").update({ comment_count: (posts.find(p => p.id === postId)?.comment_count ?? 0) + 1 }).eq("id", postId);
     }
   };
 

@@ -59,7 +59,7 @@ export default function BotPage() {
     setIsStreaming(true);
 
     // Build conversation history for AI
-    const history = messages.map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.content }));
+    const history = messages.slice(-49).map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.content }));
     history.push({ role: "user", content });
 
     const controller = new AbortController();

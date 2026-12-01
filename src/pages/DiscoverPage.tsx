@@ -24,15 +24,6 @@ type UserSkill = {
   xp: number;
 };
 
-const CONVERSATION_STARTERS = [
-  "What's a piece of media that quietly changed how you see the world?",
-  "If you could have one long conversation with anyone in history, who and why?",
-  "What's something you believe that most people around you don't?",
-  "Describe your perfect evening in three words.",
-  "What's the last thing that genuinely surprised you?",
-  "Which fictional world would you actually want to live in?",
-];
-
 const INTEREST_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Philosophy: Brain,
   Music: Music,
@@ -55,6 +46,7 @@ export default function DiscoverPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [promptIndex, setPromptIndex] = useState(0);
+  const [conversationPrompts, setConversationPrompts] = useState<string[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [skillsMap, setSkillsMap] = useState<Map<string, UserSkill[]>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -64,8 +56,20 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     loadPeople();
+    loadConversationPrompts();
     if (user) loadFollowing();
   }, [user]);
+
+  const loadConversationPrompts = async () => {
+    const { data, error } = await supabase
+      .from("prompts")
+      .select("question")
+      .order("active_date", { ascending: false, nullsFirst: false })
+      .limit(30);
+
+    setConversationPrompts(error ? [] : (data ?? []).map((prompt) => prompt.question));
+    setPromptIndex(0);
+  };
 
   const loadPeople = async () => {
     setLoading(true);
@@ -125,7 +129,7 @@ export default function DiscoverPage() {
     setFollowLoading((s) => { const n = new Set(s); n.delete(targetUserId); return n; });
   };
 
-  const nextPrompt = () => setPromptIndex((i) => (i + 1) % CONVERSATION_STARTERS.length);
+  const nextPrompt = () => setPromptIndex((i) => (i + 1) % Math.max(conversationPrompts.length, 1));
 
   const filtered = profiles.filter((p) =>
     !search ||
@@ -157,10 +161,12 @@ export default function DiscoverPage() {
               <span className="font-ui text-xs uppercase tracking-widest text-primary">Conversation Starter</span>
             </div>
             <p className="font-body text-xl leading-relaxed mb-5 italic">
-              "{CONVERSATION_STARTERS[promptIndex]}"
+              {conversationPrompts.length > 0
+                ? `“${conversationPrompts[promptIndex]}”`
+                : "A conversation prompt will appear here when one is available."}
             </p>
             <div className="flex gap-3 flex-wrap">
-              <Button variant="gothic" size="sm" onClick={nextPrompt}>
+              <Button variant="gothic" size="sm" onClick={nextPrompt} disabled={conversationPrompts.length < 2}>
                 <Shuffle className="w-3 h-3 mr-1" /> New Prompt
               </Button>
               <Link to="/community">

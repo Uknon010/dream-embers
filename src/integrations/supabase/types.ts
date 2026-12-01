@@ -24,6 +24,7 @@ export type Database = {
           sender_id: string
           sender_username: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -53,6 +54,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -81,6 +83,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -110,6 +113,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -143,6 +147,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -173,6 +178,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -209,6 +215,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           comment_count?: number | null
           content: string
@@ -245,6 +252,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -277,6 +285,7 @@ export type Database = {
           question: string
           response_count: number | null
         }
+        ComputedFields: never
         Insert: {
           active_date?: string | null
           created_at?: string
@@ -304,6 +313,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -333,6 +343,7 @@ export type Database = {
           following_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -356,6 +367,7 @@ export type Database = {
           user_id: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           level?: number
