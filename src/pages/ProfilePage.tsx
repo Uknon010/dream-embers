@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Star, Users } from "lucide-react";
+import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -112,26 +112,6 @@ export default function ProfilePage() {
   const removeSkill = async (skillId: string) => {
     await supabase.from("user_skills").delete().eq("id", skillId);
     setUserSkills(userSkills.filter((s) => s.id !== skillId));
-  };
-
-  const levelUpSkill = async (skill: UserSkill) => {
-    if (skill.level >= 20) {
-      toast({ title: "Max level reached!", description: "You've achieved Legend status in this skill!" });
-      return;
-    }
-    const newLevel = skill.level + 1;
-    const { error } = await supabase
-      .from("user_skills")
-      .update({ level: newLevel, xp: 0 })
-      .eq("id", skill.id);
-    if (!error) {
-      setUserSkills(userSkills.map((s) => s.id === skill.id ? { ...s, level: newLevel, xp: 0 } : s));
-      const tier = getTierForLevel(newLevel);
-      toast({
-        title: `Level Up! ${tier.numeral} ${tier.name}`,
-        description: `${skill.skill_name} is now Level ${newLevel}!`,
-      });
-    }
   };
 
   const highestLevel = userSkills.length > 0 ? Math.max(...userSkills.map((s) => s.level)) : 1;
@@ -401,16 +381,6 @@ export default function ProfilePage() {
                         showProgress
                       />
                       <div className="flex gap-1 flex-shrink-0">
-                        {skill.level < 20 && (
-                          <Button
-                            variant="gothic-outline"
-                            size="sm"
-                            onClick={() => levelUpSkill(skill)}
-                            className="text-xs h-7"
-                          >
-                            <Star className="w-3 h-3 mr-1" /> Level Up
-                          </Button>
-                        )}
                         <Button
                           variant="gothic-ghost"
                           size="icon-sm"
