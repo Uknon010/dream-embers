@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796133871639,
+      "tag": "0000_secure_post_engagement_and_avatar_listing",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796133894356,
+      "tag": "0001_remove_unneeded_counter_refresh_trigger",
+      "breakpoints": true
+    }
+  ]
+}

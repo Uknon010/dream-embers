@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { parseAetherMessages } from "./input.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +11,19 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages } = await req.json();
+    const payload: unknown = await req.json().catch(() => null);
+    const rawMessages =
+      typeof payload === "object" && payload !== null && "messages" in payload
+        ? payload.messages
+        : undefined;
+    const messages = parseAetherMessages(rawMessages);
+    if (!messages) {
+      return new Response(JSON.stringify({ error: "Invalid chat messages." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
