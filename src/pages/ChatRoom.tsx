@@ -8,14 +8,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ROOM_DATA: Record<string, { name: string; description: string; color: string }> = {
-  "philosophy": { name: "Philosophy", description: "Deep thoughts, big ideas", color: "hsl(270 40% 55%)" },
-  "night-music": { name: "Night Music", description: "Late night listening sessions", color: "hsl(220 50% 55%)" },
-  "anime": { name: "Anime & Manga", description: "All things anime", color: "hsl(330 40% 50%)" },
-  "late-night": { name: "Late Night Thoughts", description: "3am conversations", color: "hsl(250 35% 55%)" },
-  "gaming": { name: "Gaming Sanctum", description: "All platforms welcome", color: "hsl(160 40% 45%)" },
-  "tech": { name: "Deep Tech", description: "Technology & the future", color: "hsl(200 50% 50%)" },
-  "coffee": { name: "Slow Mornings", description: "Coffee & calm", color: "hsl(30 40% 45%)" },
-  "trending": { name: "Trending", description: "Community buzz", color: "hsl(15 60% 50%)" },
+  "philosophy": { name: "Philosophy", description: "Deep thoughts, big ideas", color: "#91867a" },
+  "night-music": { name: "Night Music", description: "Late night listening sessions", color: "#a49478" },
+  "anime": { name: "Anime & Manga", description: "All things anime", color: "#b37a6d" },
+  "late-night": { name: "Late Night Thoughts", description: "3am conversations", color: "#89959b" },
+  "gaming": { name: "Gaming Sanctum", description: "All platforms welcome", color: "#81947f" },
+  "tech": { name: "Deep Tech", description: "Technology & the future", color: "#7f9096" },
+  "coffee": { name: "Slow Mornings", description: "Coffee & calm", color: "#b08a76" },
+  "trending": { name: "Trending Topics", description: "Current events and general discussion", color: "#d4845a" },
 };
 
 const PROMPTS = [
@@ -33,9 +33,9 @@ type Message = {
 };
 
 const colorForUser = (userId: string) => {
-  const hues = [270, 220, 330, 250, 160, 200, 30, 15];
-  const idx = userId.charCodeAt(0) % hues.length;
-  return `hsl(${hues[idx]} 40% 55%)`;
+  const colors = ["#b37a6d", "#81947f", "#a49478", "#91867a", "#7f9096", "#b08a76", "#d4845a", "#9b8868"];
+  const idx = userId.charCodeAt(0) % colors.length;
+  return colors[idx];
 };
 
 export default function ChatRoom() {

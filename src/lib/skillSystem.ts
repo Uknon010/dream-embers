@@ -1,3 +1,15 @@
+import {
+  BookOpen,
+  Brain,
+  Clapperboard,
+  Cpu,
+  Feather,
+  Gamepad2,
+  Music,
+  Palette,
+  type LucideIcon,
+} from "lucide-react";
+
 // Skill Level System Constants
 // Levels 1-20 with tier labels and perks
 
@@ -6,19 +18,19 @@ export type SkillName = "anime" | "gaming" | "music" | "philosophy" | "tech" | "
 export interface Skill {
   name: SkillName;
   label: string;
-  emoji: string;
+  icon: LucideIcon;
   color: string;
 }
 
 export const SKILLS: Skill[] = [
-  { name: "anime", label: "Anime", emoji: "✨", color: "hsl(330 40% 55%)" },
-  { name: "gaming", label: "Gaming", emoji: "🎮", color: "hsl(160 40% 45%)" },
-  { name: "music", label: "Music", emoji: "🎵", color: "hsl(220 50% 55%)" },
-  { name: "philosophy", label: "Philosophy", emoji: "💭", color: "hsl(270 40% 55%)" },
-  { name: "tech", label: "Technology", emoji: "⚡", color: "hsl(200 50% 50%)" },
-  { name: "poetry", label: "Poetry", emoji: "📜", color: "hsl(350 40% 55%)" },
-  { name: "art", label: "Art", emoji: "🎨", color: "hsl(30 50% 50%)" },
-  { name: "literature", label: "Literature", emoji: "📚", color: "hsl(240 35% 55%)" },
+  { name: "anime", label: "Anime", icon: Clapperboard, color: "#b37a6d" },
+  { name: "gaming", label: "Gaming", icon: Gamepad2, color: "#81947f" },
+  { name: "music", label: "Music", icon: Music, color: "#a49478" },
+  { name: "philosophy", label: "Philosophy", icon: Brain, color: "#91867a" },
+  { name: "tech", label: "Technology", icon: Cpu, color: "#7f9096" },
+  { name: "poetry", label: "Poetry", icon: Feather, color: "#b08a76" },
+  { name: "art", label: "Art", icon: Palette, color: "#d4845a" },
+  { name: "literature", label: "Literature", icon: BookOpen, color: "#9b8868" },
 ];
 
 export type TierName = "Initiate" | "Bachelor" | "Scholar" | "Master" | "Legend";
@@ -28,8 +40,7 @@ export interface Tier {
   minLevel: number;
   maxLevel: number;
   color: string;
-  glowColor: string;
-  badge: string;
+  numeral: "I" | "II" | "III" | "IV" | "V";
   perks: string[];
 }
 
@@ -38,46 +49,41 @@ export const TIERS: Tier[] = [
     name: "Initiate",
     minLevel: 1,
     maxLevel: 4,
-    color: "hsl(210 20% 60%)",
-    glowColor: "hsl(210 20% 60% / 0.3)",
-    badge: "🌱",
+    color: "#a39a8b",
+    numeral: "I",
     perks: ["Access to public rooms", "Basic community board posting"],
   },
   {
     name: "Bachelor",
     minLevel: 5,
     maxLevel: 8,
-    color: "hsl(220 50% 65%)",
-    glowColor: "hsl(220 50% 65% / 0.35)",
-    badge: "📖",
+    color: "#8f9f87",
+    numeral: "II",
     perks: ["Custom badge color", "Extended bio (200 chars)", "Room topic suggestions"],
   },
   {
     name: "Scholar",
     minLevel: 9,
     maxLevel: 12,
-    color: "hsl(270 40% 65%)",
-    glowColor: "hsl(270 40% 65% / 0.4)",
-    badge: "🎓",
-    perks: ["Glowing profile border", "Priority in Discover", "Poll creation", "Custom profile banner"],
+    color: "#89959b",
+    numeral: "III",
+    perks: ["Slate profile accent", "Priority in Discover", "Poll creation", "Custom profile banner"],
   },
   {
     name: "Master",
     minLevel: 13,
     maxLevel: 16,
-    color: "hsl(45 80% 60%)",
-    glowColor: "hsl(45 80% 60% / 0.4)",
-    badge: "⚔️",
-    perks: ["Golden username prefix", "Create private rooms", "Exclusive Master lounge access", "Mentor badge"],
+    color: "#b29a68",
+    numeral: "IV",
+    perks: ["Brass username accent", "Create private rooms", "Exclusive Master lounge access", "Mentor badge"],
   },
   {
     name: "Legend",
     minLevel: 17,
     maxLevel: 20,
-    color: "hsl(330 70% 65%)",
-    glowColor: "hsl(330 70% 65% / 0.5)",
-    badge: "👑",
-    perks: ["Crown icon on username", "Legend-only rooms", "Custom room themes", "Community moderator candidacy", "Permanent hall of fame listing"],
+    color: "#d4845a",
+    numeral: "V",
+    perks: ["Ember username accent", "Legend-only rooms", "Custom room themes", "Community moderator candidacy", "Permanent hall of fame listing"],
   },
 ];
 

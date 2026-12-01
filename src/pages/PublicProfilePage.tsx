@@ -6,7 +6,7 @@ import { MessageCircle, ArrowLeft, Trophy, BookOpen, Moon, Music, Brain, Gamepad
 import { supabase } from "@/integrations/supabase/client";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
-import { SKILLS, getTierForLevel } from "@/lib/skillSystem";
+import { SKILLS } from "@/lib/skillSystem";
 import { useAuth } from "@/contexts/AuthContext";
 
 type Profile = {
@@ -36,9 +36,9 @@ const INTEREST_ICONS: Record<string, React.ComponentType<{ className?: string }>
 };
 
 const colorForUsername = (username: string) => {
-  const hues = [270, 220, 330, 250, 160, 200, 30, 15];
-  const idx = (username.charCodeAt(0) + (username.charCodeAt(1) || 0)) % hues.length;
-  return `hsl(${hues[idx]} 40% 55%)`;
+  const colors = ["#b37a6d", "#81947f", "#a49478", "#91867a", "#7f9096", "#b08a76", "#d4845a", "#9b8868"];
+  const idx = (username.charCodeAt(0) + (username.charCodeAt(1) || 0)) % colors.length;
+  return colors[idx];
 };
 
 export default function PublicProfilePage() {
@@ -160,7 +160,6 @@ export default function PublicProfilePage() {
 
   const highestLevel = skills.length > 0 ? Math.max(...skills.map((s) => s.level)) : 1;
   const avatarColor = colorForUsername(profile.username);
-  const tier = getTierForLevel(highestLevel);
   const isOwnProfile = user?.id === profile.user_id;
 
   return (
@@ -174,21 +173,12 @@ export default function PublicProfilePage() {
 
         {/* Profile header */}
         <div className="glass rounded-2xl mb-6 overflow-hidden">
-          <div
-            className="h-24 relative"
-            style={{ background: `linear-gradient(135deg, ${avatarColor}20, ${tier.color}15)` }}
-          >
-            <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 30% 50%, ${avatarColor}20, transparent 70%)` }} />
-          </div>
+          <div className="h-24 border-b border-border bg-secondary" />
           <div className="px-6 pb-6 -mt-12 relative">
             <div className="flex items-end justify-between mb-4">
               <div
-                className="w-20 h-20 rounded-full border-4 border-background flex items-center justify-center font-display text-3xl"
-                style={{
-                  backgroundColor: `${avatarColor}20`,
-                  color: avatarColor,
-                  boxShadow: skills.length > 0 ? `0 0 20px ${tier.glowColor}` : undefined,
-                }}
+                className="w-20 h-20 rounded-full border-4 border-background bg-secondary flex items-center justify-center font-display text-3xl"
+                style={{ color: avatarColor }}
               >
                 {profile.username[0].toUpperCase()}
               </div>
@@ -290,7 +280,7 @@ export default function PublicProfilePage() {
                   <SkillBadge
                     key={skill.id}
                     skillName={skillDef.label}
-                    skillEmoji={skillDef.emoji}
+                    skillIcon={skillDef.icon}
                     skillColor={skillDef.color}
                     level={skill.level}
                     size="sm"

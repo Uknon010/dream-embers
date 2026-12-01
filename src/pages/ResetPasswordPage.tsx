@@ -56,12 +56,10 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 30%, hsl(270 40% 20% / 0.3) 0%, transparent 70%)" }} />
-
       <div className="w-full max-w-md relative animate-fade-in">
         <div className="text-center mb-10">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
-            <Moon className="w-6 h-6 text-primary animate-pulse-glow" />
+            <Moon className="w-6 h-6 text-primary" strokeWidth={1.6} />
             <span className="font-display text-2xl gradient-text">Vesper</span>
           </Link>
           <h1 className="font-display text-3xl font-semibold mb-2">Set New Password</h1>

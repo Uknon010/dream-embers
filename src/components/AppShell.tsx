@@ -1,9 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
-import { MessageCircle, Hash, Compass, Bell, User, Menu, X, Bot, Mail } from "lucide-react";
+import { MessageCircle, Hash, Compass, Bell, User, Menu, X, Bot, Mail, Flame } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import vesperLogo from "@/assets/vesper-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -63,20 +62,18 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top Nav */}
-      <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/30 h-16">
+      <header className="fixed top-0 left-0 right-0 z-50 h-16 border-b border-border bg-background">
         <div className="container h-full flex items-center justify-between max-w-7xl mx-auto px-4">
           {/* Logo */}
-          <Link to="/rooms" className="flex items-center gap-2.5 group">
-            <img
-              src={vesperLogo}
-              alt="Vesper"
-              className="w-7 h-7 object-contain transition-all duration-500 group-hover:drop-shadow-[0_0_8px_hsl(270_40%_55%/0.7)]"
-            />
-            <span className="font-display text-lg gradient-text">Vesper</span>
+          <Link to="/rooms" className="flex shrink-0 items-center gap-2.5" aria-label="Vesper rooms">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/40 bg-primary/5 text-primary">
+              <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            </span>
+            <span className="font-display text-2xl leading-none">Vesper</span>
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
               const badge = getBadge(item.path);
@@ -84,13 +81,13 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 <Link key={item.path} to={item.path}>
                   <button
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-lg font-ui text-sm transition-all duration-200 relative",
+                      "relative flex items-center gap-2 rounded-md border border-transparent px-3 py-2 font-ui text-sm transition-colors",
                       active
-                        ? "bg-primary/15 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                        ? "border-primary/30 bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                     )}
                   >
-                    <item.icon className={cn("w-4 h-4", active && "drop-shadow-[0_0_4px_hsl(270_40%_55%/0.6)]")} />
+                    <item.icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     {item.label}
                     {badge > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary text-primary-foreground font-ui text-[10px] flex items-center justify-center font-bold">
@@ -105,14 +102,14 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
           {/* Right side */}
           <div className="flex items-center gap-2">
-            <Link to="/bot" className="hidden md:flex">
+            <Link to="/bot" className="hidden lg:flex">
               <Button variant="gothic-outline" size="sm">
                 <Bot className="w-3.5 h-3.5 mr-1.5" />
                 Aether AI
               </Button>
             </Link>
             <button
-              className="md:hidden flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all duration-200"
+              className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
@@ -125,11 +122,8 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
       {/* Mobile Nav Overlay */}
       {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 md:hidden pt-16"
-          style={{ background: "hsl(var(--background) / 0.97)", backdropFilter: "blur(4px)" }}
-        >
-          <nav className="container py-4 flex flex-col gap-1 px-4 pb-20">
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-background pt-16 lg:hidden">
+          <nav className="container flex flex-col gap-1 px-4 py-4 pb-24">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
               const badge = getBadge(item.path);
@@ -139,13 +133,13 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                   to={item.path}
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    "flex items-center gap-4 px-5 py-4 rounded-xl font-ui text-base transition-all duration-200 relative",
+                    "relative flex items-center gap-4 rounded-md border border-transparent px-5 py-4 font-ui text-base transition-colors",
                     active
-                      ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                      ? "border-primary/30 bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5 flex-shrink-0", active && "drop-shadow-[0_0_4px_hsl(270_40%_55%/0.6)]")} />
+                  <item.icon className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                   <span className="flex-1">{item.label}</span>
                   {badge > 0 && (
                     <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground font-ui text-[10px] flex items-center justify-center font-bold">
@@ -177,7 +171,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
       {/* Mobile Bottom Bar */}
       <nav
-        className="fixed bottom-0 left-0 right-0 md:hidden glass border-t border-border/30 z-40"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-card md:hidden"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", paddingTop: "0.375rem" }}
       >
         <div className="flex items-center justify-around">
@@ -192,9 +186,8 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                     active ? "text-primary" : "text-muted-foreground"
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5 flex-shrink-0", active && "drop-shadow-[0_0_6px_hsl(270_40%_55%/0.6)]")} />
-                  <span className="font-ui text-[9px] leading-none hidden xs:block">{item.label}</span>
-                  <span className="font-ui text-[9px] leading-none xs:hidden">{item.label}</span>
+                  <item.icon className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                  <span className="font-ui text-[9px] leading-none">{item.label}</span>
                   {badge > 0 && (
                     <span className="absolute top-1 right-[15%] w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center font-bold">
                       {badge > 9 ? "9+" : badge}

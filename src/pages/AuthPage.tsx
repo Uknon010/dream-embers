@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Moon, Star, Eye, EyeOff, Mail, Lock, User, AlertCircle, Sparkles, CheckCircle } from "lucide-react";
+import { Moon, Eye, EyeOff, Mail, Lock, User, AlertCircle, Sparkles, CheckCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { lovable } from "@/integrations/lovable/index";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
@@ -90,27 +90,6 @@ export default function AuthPage({ mode }: AuthPageProps) {
         <ForgotPasswordModal onClose={() => setShowForgotPassword(false)} />
       )}
 
-      {/* Background glow */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse at 50% 30%, hsl(270 40% 20% / 0.3) 0%, transparent 70%)" }}
-      />
-
-      {/* Floating stars — reduced count for mobile */}
-      {[...Array(5)].map((_, i) => (
-        <Star
-          key={i}
-          className="absolute text-primary/20 animate-star-twinkle pointer-events-none"
-          style={{
-            width: `${6 + (i % 3) * 4}px`,
-            height: `${6 + (i % 3) * 4}px`,
-            top: `${8 + (i * 17) % 84}%`,
-            left: `${4 + (i * 19) % 92}%`,
-            animationDelay: `${i * 0.6}s`,
-          }}
-        />
-      ))}
-
       <div className="w-full max-w-md relative animate-fade-in" style={{ opacity: 1 }}>
         {/* Logo */}
         <div className="text-center mb-10">
@@ -119,10 +98,10 @@ export default function AuthPage({ mode }: AuthPageProps) {
             <span className="font-display text-2xl gradient-text">Vesper</span>
           </Link>
           <h1 className="font-display text-3xl font-semibold mb-2">
-            {mode === "login" ? "Welcome Back" : "Begin Your Journey"}
+            {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="font-body text-muted-foreground">
-            {mode === "login" ? "The night missed you." : "A quiet place awaits."}
+            {mode === "login" ? "Pick up where you left off." : "Pull up a chair and join the conversation."}
           </p>
         </div>
 

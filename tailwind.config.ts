@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -7,7 +8,11 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: {
+        DEFAULT: "1rem",
+        sm: "1.5rem",
+        lg: "2rem",
+      },
       screens: { "2xl": "1400px" },
     },
     extend: {
@@ -55,23 +60,30 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        // Gothic palette tokens
+        ember: {
+          DEFAULT: "#d4845a",
+          dark: "#ad6848",
+          light: "#e2a17f",
+        },
+        bone: "#ece6dc",
+        sage: "#8b9582",
+        // Legacy class names now map to the warm, matte palette.
         gothic: {
-          night: "hsl(240 15% 6%)",
-          charcoal: "hsl(240 12% 12%)",
-          slate: "hsl(240 10% 18%)",
-          lavender: "hsl(270 40% 55%)",
-          "lavender-muted": "hsl(270 25% 40%)",
-          silver: "hsl(270 8% 70%)",
-          wine: "hsl(330 35% 35%)",
-          midnight: "hsl(250 30% 15%)",
-          mist: "hsl(270 15% 75%)",
+          night: "#111010",
+          charcoal: "#161413",
+          slate: "#332e29",
+          lavender: "#d4845a",
+          "lavender-muted": "#a96d4f",
+          silver: "#b5aca1",
+          wine: "#8c5b49",
+          midnight: "#1d1917",
+          mist: "#a39a90",
         },
       },
       fontFamily: {
-        display: ["Cinzel", "serif"],
-        body: ["Crimson Text", "serif"],
-        ui: ["Inter", "sans-serif"],
+        display: ["Newsreader", "Georgia", "serif"],
+        body: ["Inter", "system-ui", "sans-serif"],
+        ui: ["Inter", "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -79,10 +91,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        glow: "0 0 20px hsl(270 40% 40% / 0.3)",
-        "glow-lg": "0 0 40px hsl(270 40% 40% / 0.25)",
-        card: "0 8px 32px hsl(240 15% 3% / 0.6)",
-        elevated: "0 20px 60px hsl(240 15% 3% / 0.8)",
+        glow: "none",
+        "glow-lg": "none",
+        card: "var(--shadow-card)",
+        elevated: "var(--shadow-elevated)",
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
@@ -108,10 +120,6 @@ export default {
           "0%, 100%": { transform: "translateY(0px)" },
           "50%": { transform: "translateY(-10px)" },
         },
-        pulseGlow: {
-          "0%, 100%": { boxShadow: "0 0 20px hsl(270 40% 40% / 0.2)" },
-          "50%": { boxShadow: "0 0 40px hsl(270 40% 40% / 0.4), 0 0 80px hsl(270 40% 40% / 0.15)" },
-        },
         starTwinkle: {
           "0%, 100%": { opacity: "0.3", transform: "scale(1)" },
           "50%": { opacity: "1", transform: "scale(1.2)" },
@@ -125,11 +133,10 @@ export default {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         float: "float 6s ease-in-out infinite",
-        "pulse-glow": "pulseGlow 3s ease-in-out infinite",
         "star-twinkle": "starTwinkle 3s ease-in-out infinite",
         shimmer: "shimmer 2s linear infinite",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;
