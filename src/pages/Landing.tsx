@@ -91,7 +91,7 @@ export default function Landing() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="hidden text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex">
+            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-secondary hover:text-foreground">
               <Link to="/login">Sign in</Link>
             </Button>
             <Button asChild variant="gothic" size="sm">
