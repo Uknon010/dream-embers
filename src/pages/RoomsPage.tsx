@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
 import {
   ArrowRight,
   Brain,
   Clapperboard,
   Coffee,
+  Clock,
   Cpu,
   Flame,
   Gamepad2,
@@ -34,6 +36,58 @@ const INTERESTS = ["All", "Philosophy", "Music", "Anime", "Gaming", "Tech", "Lif
 export default function RoomsPage() {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [lastReplyByRoom, setLastReplyByRoom] = useState<Record<string, string | null>>({});
+  const [activityState, setActivityState] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    let active = true;
+
+    const loadRoomActivity = async () => {
+      try {
+        const activity = await Promise.all(
+          ROOMS.map(async (room) => {
+            const { data, error } = await supabase
+              .from("messages")
+              .select("created_at")
+              .eq("room_slug", room.id)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            return { roomId: room.id, createdAt: data?.created_at ?? null, failed: Boolean(error) };
+          }),
+        );
+
+        if (!active) return;
+        if (activity.some((item) => item.failed)) {
+          setActivityState("error");
+          return;
+        }
+
+        setLastReplyByRoom(Object.fromEntries(activity.map(({ roomId, createdAt }) => [roomId, createdAt])));
+        setActivityState("ready");
+      } catch {
+        if (active) setActivityState("error");
+      }
+    };
+
+    void loadRoomActivity();
+    return () => { active = false; };
+  }, []);
+
+  const activityLabel = (roomId: string) => {
+    if (activityState === "loading") return "Checking activity…";
+    if (activityState === "error") return "Activity unavailable";
+
+    const lastReply = lastReplyByRoom[roomId];
+    if (!lastReply) return "No replies yet";
+
+    const elapsed = Math.max(0, Date.now() - new Date(lastReply).getTime());
+    if (elapsed < 60_000) return "Last reply just now";
+    if (elapsed < 3_600_000) return `Last reply ${Math.floor(elapsed / 60_000)}m ago`;
+    if (elapsed < 86_400_000) return `Last reply ${Math.floor(elapsed / 3_600_000)}h ago`;
+    return `Last reply ${Math.floor(elapsed / 86_400_000)}d ago`;
+  };
 
   const filtered = ROOMS.filter((room) => {
     const query = search.trim().toLowerCase();
@@ -98,6 +152,10 @@ export default function RoomsPage() {
                     <h2 className="font-ui text-base font-medium">{room.name}</h2>
                     <p className="mt-2 font-body text-sm leading-6 text-muted-foreground">
                       {room.description}
+                    </p>
+                    <p className="mt-3 flex items-center gap-1.5 font-ui text-xs text-muted-foreground" aria-label={`${room.name} activity`}>
+                      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                      {activityLabel(room.id)}
                     </p>
                   </div>
                 </div>

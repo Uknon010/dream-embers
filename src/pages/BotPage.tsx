@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, Bot, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowRight, Send, Bot, RefreshCw, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 type Message = {
   id: number;
@@ -26,11 +28,13 @@ const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/aether-chat`
 export default function BotPage() {
   const { toast } = useToast();
   const { profile } = useAuth();
+  const [unansweredPost, setUnansweredPost] = useState<{ id: string; content: string; username: string } | null>(null);
+  const [isLoadingUnansweredPost, setIsLoadingUnansweredPost] = useState(true);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
       role: "bot",
-      content: "Welcome to Vesper 🌙 I'm Aether, your guide through the night. Ask me anything — about the platform, conversation starters, or just talk. I'm here.",
+      content: "Hi, I'm Aether. I can help you find a room, shape a quick reply, or think something through. For a human conversation, there's a community post waiting below.",
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -39,6 +43,27 @@ export default function BotPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadUnansweredPost = async () => {
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, content, username")
+        .eq("comment_count", 0)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!active) return;
+      if (!error) setUnansweredPost(data);
+      setIsLoadingUnansweredPost(false);
+    };
+
+    void loadUnansweredPost();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -167,7 +192,7 @@ export default function BotPage() {
     setMessages([{
       id: 0,
       role: "bot",
-      content: "Chat cleared. I'm still here — what's on your mind? 🌙",
+      content: "Chat cleared. We can start fresh, or find a conversation on the board below.",
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     }]);
   };
@@ -213,6 +238,33 @@ export default function BotPage() {
             </button>
           ))}
         </div>
+
+        {/* A bridge from Aether to a real conversation */}
+        {!isLoadingUnansweredPost && (
+          <div className="flex items-center gap-3 border-b border-border/30 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-ui text-xs font-medium text-primary">A conversation to join</p>
+              {unansweredPost ? (
+                <p className="mt-1 break-words font-body text-sm leading-5 text-muted-foreground">
+                  <span className="text-foreground">{unansweredPost.username}:</span>{" "}
+                  {unansweredPost.content.length > 160
+                    ? `${unansweredPost.content.slice(0, 157).trimEnd()}…`
+                    : unansweredPost.content}
+                </p>
+              ) : (
+                <p className="mt-1 font-body text-sm leading-5 text-muted-foreground">
+                  See what members are sharing on the community board.
+                </p>
+              )}
+            </div>
+            <Button asChild variant="gothic-outline" size="sm" className="shrink-0">
+              <Link to={unansweredPost ? `/community#${unansweredPost.id}` : "/community"}>
+                {unansweredPost ? "Reply" : "Visit board"}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        )}
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scrollbar-gothic">

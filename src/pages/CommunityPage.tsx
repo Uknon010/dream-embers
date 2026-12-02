@@ -6,7 +6,7 @@ import { Heart, MessageCircle, Share, PenLine, Sparkles, TrendingUp, Clock, Moon
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 type Post = {
   id: string;
@@ -53,6 +53,7 @@ const timeAgo = (dateStr: string) => {
 const FALLBACK_PROMPT = "What's one small thing that brought you unexpected joy this week?";
 
 export default function CommunityPage() {
+  const { hash } = useLocation();
   const { user, profile } = useAuth();
   const { toast } = useToast();
   const [posts, setPosts] = useState<Post[]>([]);
@@ -73,6 +74,18 @@ export default function CommunityPage() {
     loadDailyPrompt();
     if (user) loadLikes();
   }, [user]);
+
+  useEffect(() => {
+    if (loading || !hash) return;
+
+    const postId = decodeURIComponent(hash.slice(1));
+    if (!posts.some((post) => post.id === postId)) return;
+
+    setExpandedComments((current) => current.has(postId) ? current : new Set(current).add(postId));
+    window.requestAnimationFrame(() => {
+      document.getElementById(postId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [hash, loading, posts]);
 
   const loadDailyPrompt = async () => {
     const today = new Date().toISOString().split("T")[0];
@@ -355,7 +368,7 @@ export default function CommunityPage() {
               const activeReactions = Object.values(postReactions).filter((r) => r.count > 0);
 
               return (
-                <div key={post.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
+                <div id={post.id} key={post.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <Link to={`/profile/${post.username}`}>
