@@ -1,73 +1,103 @@
-# Welcome to your Lovable project
+# Vesper
 
-## Project info
+Vesper is a quiet social app for late-night conversations about books, music, games, philosophy, and whatever is keeping you awake. The interface uses a warm-ember editorial theme with matte charcoal surfaces, bone text, and restrained accents.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Features
 
-## How can I edit this code?
+- Topic-based rooms with realtime chat
+- Community posts, replies, likes, and reactions
+- Direct messages and notifications
+- Profiles, interests, discovery, and read-only skill progress
+- Aether conversation guide backed by a Supabase Edge Function
+- Email/password and Google authentication
 
-There are several ways of editing your application.
+## Stack
 
-**Use Lovable**
+- React 18 and TypeScript
+- Vite 6
+- Tailwind CSS 3 and shadcn/ui (Radix primitives)
+- Supabase Auth, Postgres, Realtime, and Edge Functions
+- Vitest and Testing Library
+- Drizzle Kit for migration tooling
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Local setup
 
-Changes made via Lovable will be committed automatically to this repo.
+### Requirements
 
-**Use your preferred IDE**
+- Node.js 20 or newer (Node 22 recommended)
+- npm (the repository uses `package-lock.json`; no Bun lockfile is needed)
+- A Supabase project for live data and authentication
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+### Install and run
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+git clone https://github.com/Uknon010/dream-embers.git
+cd dream-embers
+npm ci
+cp .env.example .env
+# Edit .env with your Supabase project values.
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The Vite development server listens on port `8080` by default.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Environment variables
 
-**Use GitHub Codespaces**
+`.env.example` contains placeholders only. Do not put a service-role key in a `VITE_` variable or expose it to the browser.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+| Variable | Purpose |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL, for example `https://your-project-ref.supabase.co` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public publishable/anon key used by the browser client and Edge Function requests |
+| `VITE_SUPABASE_PROJECT_ID` | Supabase project reference for local tooling and OAuth setup documentation |
 
-## What technologies are used for this project?
+The current browser client reads the URL and publishable key directly. `LOVABLE_DB_MIGRATION_URL` is separately consumed by `drizzle.config.ts` for Drizzle CLI database access; it is not a browser variable and should contain a direct database connection string only when running migration tooling locally.
 
-This project is built with:
+## Verification commands
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+```sh
+npm run lint
+CI=true npm test
+npm run build
+npm audit
+```
 
-## How can I deploy this project?
+Additional development commands:
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+```sh
+npm run dev          # Start Vite
+npm run preview      # Preview the production build
+npm run test:watch   # Run Vitest in watch mode
+```
 
-## Can I connect a custom domain to my Lovable project?
+The test suite includes Aether input validation, social-access policy checks, and user-skill security checks. Run all tests after changing queries, authentication, migrations, or Edge Function inputs.
 
-Yes, you can!
+## Migration folders
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+Two migration inventories exist for separate workflows. Inspect the target database before applying them and do not assume both folders should be replayed over an existing deployment.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### `supabase/migrations/`
+
+Six timestamped SQL migrations create the original application schema and subsequent baseline policy updates:
+
+- Profiles, rooms, room messages, posts, comments, likes, and notifications
+- User skills and direct messages
+- Direct-message policy corrections
+- Follows and post reactions
+- Authenticated-role and ownership policy refinements
+
+### `drizzle/migrations/`
+
+Five numbered SQL migrations (`0000`–`0004`) form the later security-hardening series:
+
+- Server-maintained engagement counters and restricted avatar reads
+- Removal of an unnecessary counter-refresh trigger
+- Scoped social reads and owner-only writes
+- Social records validated against real profiles
+- Level 1 / 0 XP skill insertion and removal of direct client updates to progress
+
+`drizzle/migrations/meta/` contains the matching snapshots and journal. `drizzle/schema.ts` is intentionally blank; the reviewed SQL files are the source of truth for this hardening series.
+
+## Security notes
+
+Client-supplied derived values and external request fields are untrusted. Preserve database constraints, row-level security, owner checks, and Edge Function validation at their respective boundaries. Product UI changes must not relax these rules.
