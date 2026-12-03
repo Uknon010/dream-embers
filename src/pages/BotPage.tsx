@@ -16,11 +16,11 @@ type Message = {
 };
 
 const SUGGESTED_PROMPTS = [
-  "What rooms suit me?",
-  "Give me a conversation starter",
-  "Explain the skill system",
-  "Help me write a post",
-  "Something to think about tonight?",
+  "What room suits a quiet night?",
+  "Give me a low-effort conversation starter",
+  "Help me write a one-line post",
+  "Something warm to think about tonight?",
+  "Who might need a reply today?",
 ];
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/aether-chat`;
@@ -34,7 +34,7 @@ export default function BotPage() {
     {
       id: 0,
       role: "bot",
-      content: "Hi, I'm Aether. I can help you find a room, shape a quick reply, or think something through. For a human conversation, there's a community post waiting below.",
+      content: "Hi, I'm Aether. I can help you find a room, shape a quick reply, or think something through. If you'd rather talk to a person, there's a conversation below that could use you.",
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -192,7 +192,7 @@ export default function BotPage() {
     setMessages([{
       id: 0,
       role: "bot",
-      content: "Chat cleared. We can start fresh, or find a conversation on the board below.",
+      content: "Chat cleared. We can start fresh, or find a conversation waiting below.",
       time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
     }]);
   };
@@ -243,7 +243,7 @@ export default function BotPage() {
         {!isLoadingUnansweredPost && (
           <div className="flex items-center gap-3 border-b border-border/30 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="font-ui text-xs font-medium text-primary">A conversation to join</p>
+              <p className="font-ui text-xs font-medium text-primary">Find someone to reply to</p>
               {unansweredPost ? (
                 <p className="mt-1 break-words font-body text-sm leading-5 text-muted-foreground">
                   <span className="text-foreground">{unansweredPost.username}:</span>{" "}
@@ -253,12 +253,12 @@ export default function BotPage() {
                 </p>
               ) : (
                 <p className="mt-1 font-body text-sm leading-5 text-muted-foreground">
-                  See what members are sharing on the community board.
+                  No unanswered posts right now — the board is still worth a look.
                 </p>
               )}
             </div>
             <Button asChild variant="gothic-outline" size="sm" className="shrink-0">
-              <Link to={unansweredPost ? `/community#${unansweredPost.id}` : "/community"}>
+              <Link to={unansweredPost ? `/community?post=${encodeURIComponent(unansweredPost.id)}` : "/community"}>
                 {unansweredPost ? "Reply" : "Visit board"}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
@@ -349,7 +349,7 @@ export default function BotPage() {
           </div>
           <p className="font-ui text-xs text-muted-foreground/40 text-center mt-2 flex items-center justify-center gap-1">
             <Sparkles className="w-2.5 h-2.5" />
-            Powered by Google Gemini via Lovable AI
+            Powered by Google Gemini
           </p>
         </div>
       </div>

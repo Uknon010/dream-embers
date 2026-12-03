@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Heart, MessageCircle, Share, PenLine, Sparkles, TrendingUp, Clock, Moon, ChevronDown, ChevronUp, Send, Trash2 } from "lucide-react";
+import { Heart, Inbox, MessageCircle, Share, PenLine, Sparkles, TrendingUp, Clock, Moon, ChevronDown, ChevronUp, Send, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 type Post = {
   id: string;
@@ -52,8 +52,14 @@ const timeAgo = (dateStr: string) => {
 
 const FALLBACK_PROMPT = "What's one small thing that brought you unexpected joy this week?";
 
+const COMPOSER_CHIPS = [
+  { label: "One-line check-in", text: "Daily check-in, one line: today feels " },
+  { label: "After class/work vent", text: "One-line vent after class/work: " },
+];
+
 export default function CommunityPage() {
   const { hash } = useLocation();
+  const [searchParams] = useSearchParams();
   const { user, profile } = useAuth();
   const { toast } = useToast();
   const [posts, setPosts] = useState<Post[]>([]);
@@ -61,7 +67,7 @@ export default function CommunityPage() {
   const [newPost, setNewPost] = useState("");
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"community" | "trending" | "recent">("community");
+  const [activeTab, setActiveTab] = useState<"community" | "waiting" | "trending" | "recent">("community");
   const [dailyPrompt, setDailyPrompt] = useState(FALLBACK_PROMPT);
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
@@ -76,16 +82,18 @@ export default function CommunityPage() {
   }, [user]);
 
   useEffect(() => {
-    if (loading || !hash) return;
+    if (loading) return;
 
-    const postId = decodeURIComponent(hash.slice(1));
-    if (!posts.some((post) => post.id === postId)) return;
+    const postId = hash
+      ? decodeURIComponent(hash.slice(1))
+      : searchParams.get("post");
+    if (!postId || !posts.some((post) => post.id === postId)) return;
 
     setExpandedComments((current) => current.has(postId) ? current : new Set(current).add(postId));
     window.requestAnimationFrame(() => {
       document.getElementById(postId)?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-  }, [hash, loading, posts]);
+  }, [hash, searchParams, loading, posts]);
 
   const loadDailyPrompt = async () => {
     const today = new Date().toISOString().split("T")[0];
@@ -256,7 +264,9 @@ export default function CommunityPage() {
     }
   };
 
-  const sortedPosts = activeTab === "trending"
+  const sortedPosts = activeTab === "waiting"
+    ? posts.filter((post) => post.comment_count === 0)
+    : activeTab === "trending"
     ? [...posts].sort((a, b) => b.like_count - a.like_count)
     : activeTab === "recent"
     ? [...posts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -289,6 +299,23 @@ export default function CommunityPage() {
         {/* Compose */}
         {composing ? (
           <div className="glass rounded-2xl p-5 mb-6 border border-primary/20">
+            <div className="mb-3 flex flex-wrap gap-2" aria-label="Quick post prompts">
+              {COMPOSER_CHIPS.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  aria-pressed={newPost === chip.text}
+                  onClick={() => setNewPost(chip.text)}
+                  className={`rounded-full border px-3 py-1.5 font-ui text-xs transition-colors ${
+                    newPost === chip.text
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
             <Textarea
               value={newPost}
               onChange={(e) => setNewPost(e.target.value)}
@@ -324,9 +351,10 @@ export default function CommunityPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 glass rounded-xl p-1">
+        <div className="flex flex-wrap gap-1 mb-6 glass rounded-xl p-1">
           {[
             { id: "community", label: "Community", icon: Moon },
+            { id: "waiting", label: "Waiting for a reply", icon: Inbox },
             { id: "trending", label: "Trending", icon: TrendingUp },
             { id: "recent", label: "Recent", icon: Clock },
           ].map((tab) => (
@@ -468,7 +496,7 @@ export default function CommunityPage() {
                     </button>
                     <button
                       onClick={() => {
-                        const url = `${window.location.origin}/community#${post.id}`;
+                        const url = `${window.location.origin}/community?post=${encodeURIComponent(post.id)}`;
                         navigator.clipboard.writeText(url).then(() => {
                           toast({ title: "Link copied! 🔗" });
                         }).catch(() => {
@@ -532,8 +560,17 @@ export default function CommunityPage() {
             })}
             {sortedPosts.length === 0 && (
               <div className="text-center py-20 text-muted-foreground">
-                <Moon className="w-10 h-10 mx-auto mb-4 opacity-30 animate-float" />
-                <p className="font-body">The board is quiet. Be the first to speak.</p>
+                {activeTab === "waiting" ? (
+                  <>
+                    <Inbox className="w-10 h-10 mx-auto mb-4 opacity-30" />
+                    <p className="font-body">Every post has a reply. Nicely done.</p>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-10 h-10 mx-auto mb-4 opacity-30 animate-float" />
+                    <p className="font-body">The board is quiet. Be the first to speak.</p>
+                  </>
+                )}
               </div>
             )}
           </div>

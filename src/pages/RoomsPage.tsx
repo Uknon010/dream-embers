@@ -18,6 +18,7 @@ import {
   Music2,
   Plus,
   Search,
+  Sunset,
 } from "lucide-react";
 
 const ROOMS = [
@@ -29,6 +30,7 @@ const ROOMS = [
   { id: "tech", name: "Deep Tech", description: "Programming, new tools, AI, and careful conversations about where technology is heading.", icon: Cpu },
   { id: "coffee", name: "Slow Mornings", description: "Coffee, tea, breakfast, and the small routines that make a morning feel manageable.", icon: Coffee },
   { id: "trending", name: "Trending Topics", description: "A general room for current events and the subjects people want to talk through together.", icon: Flame },
+  { id: "after-hours", name: "After Hours", description: "Unwind after school or work: small wins, low energy, and nothing that needs a deep take.", icon: Sunset },
 ];
 
 const INTERESTS = ["All", "Philosophy", "Music", "Anime", "Gaming", "Tech", "Lifestyle"];
@@ -80,7 +82,7 @@ export default function RoomsPage() {
     if (activityState === "error") return "Activity unavailable";
 
     const lastReply = lastReplyByRoom[roomId];
-    if (!lastReply) return "No replies yet";
+    if (!lastReply) return "Quiet for now";
 
     const elapsed = Math.max(0, Date.now() - new Date(lastReply).getTime());
     if (elapsed < 60_000) return "Last reply just now";
@@ -95,9 +97,17 @@ export default function RoomsPage() {
     const matchesFilter = activeFilter === "All"
       || room.name.toLowerCase().includes(activeFilter.toLowerCase())
       || room.description.toLowerCase().includes(activeFilter.toLowerCase())
-      || (activeFilter === "Lifestyle" && room.id === "coffee");
+      || (activeFilter === "Lifestyle" && (room.id === "coffee" || room.id === "after-hours"));
     return matchesSearch && matchesFilter;
   });
+
+  const spotlightRooms = activityState === "ready"
+    ? ROOMS
+      .map((room) => ({ room, lastReply: lastReplyByRoom[room.id] ?? null }))
+      .filter((item) => Boolean(item.lastReply))
+      .sort((a, b) => new Date(b.lastReply as string).getTime() - new Date(a.lastReply as string).getTime())
+      .slice(0, 3)
+    : [];
 
   return (
     <AppShell>
@@ -139,6 +149,28 @@ export default function RoomsPage() {
             </button>
           ))}
         </div>
+
+        {spotlightRooms.length > 0 && (
+          <section className="mb-8" aria-label="Recently active rooms">
+            <h2 className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Lately active</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {spotlightRooms.map(({ room, lastReply }) => (
+                <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
+                  <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-colors group-hover:border-primary/55 group-hover:bg-secondary/35">
+                    <div className="flex items-center gap-2.5">
+                      <room.icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
+                      <h3 className="min-w-0 truncate font-ui text-sm font-medium">{room.name}</h3>
+                    </div>
+                    <p className="mt-2 flex items-center gap-1.5 font-ui text-xs text-muted-foreground" aria-label={`${room.name} activity`}>
+                      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                      {activityLabel(room.id)}
+                    </p>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filtered.map((room) => (
