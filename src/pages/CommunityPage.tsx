@@ -89,11 +89,31 @@ export default function CommunityPage() {
       : searchParams.get("post");
     if (!postId || !posts.some((post) => post.id === postId)) return;
 
+    let active = true;
     setExpandedComments((current) => current.has(postId) ? current : new Set(current).add(postId));
-    window.requestAnimationFrame(() => {
+
+    if (!comments[postId]) {
+      supabase
+        .from("post_comments")
+        .select("*")
+        .eq("post_id", postId)
+        .order("created_at", { ascending: true })
+        .then(({ data }) => {
+          if (active && data) {
+            setComments((current) => current[postId] ? current : { ...current, [postId]: data });
+          }
+        });
+    }
+
+    const frame = window.requestAnimationFrame(() => {
       document.getElementById(postId)?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-  }, [hash, searchParams, loading, posts]);
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [hash, searchParams, loading, posts, comments]);
 
   const loadDailyPrompt = async () => {
     const today = new Date().toISOString().split("T")[0];
