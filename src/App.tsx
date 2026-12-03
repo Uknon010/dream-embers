@@ -33,6 +33,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/index" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<AuthRoute><AuthPage mode="login" /></AuthRoute>} />
       <Route path="/signup" element={<AuthRoute><AuthPage mode="signup" /></AuthRoute>} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />

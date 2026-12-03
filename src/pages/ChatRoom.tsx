@@ -16,6 +16,7 @@ const ROOM_DATA: Record<string, { name: string; description: string; color: stri
   "tech": { name: "Deep Tech", description: "Technology & the future", color: "#7f9096" },
   "coffee": { name: "Slow Mornings", description: "Coffee & calm", color: "#b08a76" },
   "trending": { name: "Trending Topics", description: "Current events and general discussion", color: "#d4845a" },
+  "after-hours": { name: "After Hours", description: "Unwinding after school or work", color: "#9b8868" },
 };
 
 const PROMPTS = [
@@ -23,6 +24,54 @@ const PROMPTS = [
   "If you could ask one question to humanity, what would it be?",
   "What idea has most changed how you see the world?",
 ];
+
+const ROOM_PROMPTS: Record<string, string[]> = {
+  "philosophy": [
+    "Name one thought you can't shake tonight.",
+    "What's a question you don't have an answer to yet?",
+    "Share a take you're only about 60% sure of.",
+  ],
+  "night-music": [
+    "What song is on repeat for you right now?",
+    "Drop the last song you played — no context needed.",
+    "What's a song that fits this exact hour?",
+  ],
+  "anime": [
+    "What are you watching right now, even casually?",
+    "Any show or manga that suits a low-energy night?",
+    "Name a scene that stayed with you.",
+  ],
+  "late-night": [
+    "What's keeping you up tonight, big or small?",
+    "Say the thought you'd normally keep to yourself.",
+    "What would you tell 2am you right now?",
+  ],
+  "gaming": [
+    "What are you playing right now, even a little?",
+    "Any cozy or low-effort games worth recommending?",
+    "Did anything funny happen in your last session?",
+  ],
+  "tech": [
+    "What tool or shortcut made your day easier?",
+    "Working on anything small tonight?",
+    "What's a tech take you'd defend gently?",
+  ],
+  "coffee": [
+    "How did this morning actually go?",
+    "Coffee, tea, or something else today?",
+    "Share one small ritual that helps you start.",
+  ],
+  "trending": [
+    "What's something worth talking about today?",
+    "Any small moment online you can't stop thinking about?",
+    "How are you feeling about today's internet?",
+  ],
+  "after-hours": [
+    "How was your day, in one line?",
+    "What's helping you unwind right now?",
+    "School or work is done — what's next for you tonight?",
+  ],
+};
 
 type Message = {
   id: string;
@@ -41,6 +90,7 @@ const colorForUser = (userId: string) => {
 export default function ChatRoom() {
   const { roomId = "philosophy" } = useParams();
   const room = ROOM_DATA[roomId] ?? ROOM_DATA["philosophy"];
+  const prompts = ROOM_PROMPTS[roomId] ?? PROMPTS;
   const { user, profile } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -125,7 +175,7 @@ export default function ChatRoom() {
         {/* Daily Prompt Banner */}
         <div className="px-4 py-3 bg-primary/5 border-b border-primary/10">
           <p className="font-body text-xs text-primary/80 italic">
-            💭 Today's prompt: {PROMPTS[new Date().getDay() % PROMPTS.length]}
+            💭 Today's prompt: {prompts[new Date().getDay() % prompts.length]}
           </p>
         </div>
 
