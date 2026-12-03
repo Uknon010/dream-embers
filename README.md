@@ -53,6 +53,23 @@ The Vite development server listens on port `8080` by default.
 
 The current browser client reads the URL and publishable key directly. `LOVABLE_DB_MIGRATION_URL` is separately consumed by `drizzle.config.ts` for Drizzle CLI database access; it is not a browser variable and should contain a direct database connection string only when running migration tooling locally.
 
+## Google OAuth setup
+
+Google sign-in uses Supabase Auth directly (`supabase.auth.signInWithOAuth({ provider: "google" })`) and redirects successful browser sessions back to `/rooms`.
+
+1. In Google Cloud Console, create or choose a project, then create an **OAuth client ID** of type **Web application**.
+2. Add your app origins to **Authorized JavaScript origins**:
+   - Local development: `http://localhost:8080`
+   - Production: your deployed site origin, for example `https://your-app.example.com`
+3. Add Supabase's Google callback to **Authorized redirect URIs**:
+   - `https://<your-project-ref>.supabase.co/auth/v1/callback`
+4. In Supabase Studio, open **Authentication → Providers → Google**, enable it, and paste the Google **Client ID** and **Client secret**.
+5. In **Authentication → URL Configuration**, add the app redirect URLs Supabase may return to:
+   - `http://localhost:8080/rooms`
+   - `https://your-app.example.com/rooms`
+
+First-time Google users receive a default `profiles` row: the database trigger created in the initial migration runs on new auth users, and the client also ensures a profile exists using Google metadata or the email prefix when a signed-in user has no row.
+
 ## Verification commands
 
 ```sh
