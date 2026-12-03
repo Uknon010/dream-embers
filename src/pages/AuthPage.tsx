@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Moon, Eye, EyeOff, Mail, Lock, User, AlertCircle, Sparkles, CheckCircle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { lovable } from "@/integrations/lovable/index";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 
 interface AuthPageProps {
@@ -70,14 +70,15 @@ export default function AuthPage({ mode }: AuthPageProps) {
     setGoogleLoading(true);
     setError(null);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/rooms` },
       });
-      if (result && "error" in result && result.error) {
-        setError(result.error instanceof Error ? result.error.message : "Google sign-in failed. Please try again.");
+      if (error) {
+        setError(error.message || "Google sign-in failed. Please try again.");
         setGoogleLoading(false);
       }
-      // On success the page will redirect — no need to navigate manually
+      // On success the browser will redirect to Supabase and then back to /rooms.
     } catch {
       setError("Google sign-in is not available right now. Please use email and password.");
       setGoogleLoading(false);

@@ -38,7 +38,7 @@ export default function ForgotPasswordModal({ onClose }: ForgotPasswordModalProp
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-background/85" onClick={onClose} />
       <div className="relative glass rounded-2xl p-8 w-full max-w-sm shadow-elevated animate-fade-in">
         <button
           onClick={onClose}

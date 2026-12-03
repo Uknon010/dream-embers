@@ -27,6 +27,47 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .eq("user_id", userId)
       .maybeSingle();
     if (data) setProfile(data);
+    return data;
+  };
+
+  const defaultUsername = (user: User) => {
+    const metadata = user.user_metadata ?? {};
+    const raw = metadata.user_name ?? metadata.preferred_username ?? metadata.name ?? user.email?.split("@")[0];
+    const cleaned = (raw ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24);
+    if (cleaned.length >= 3) return cleaned;
+    return `wanderer-${user.id.slice(0, 6)}`;
+  };
+
+  const ensureProfile = async (user: User) => {
+    const existing = await fetchProfile(user.id);
+    if (existing) return;
+
+    const base = defaultUsername(user);
+    const candidates = [
+      base,
+      `${base}-${user.id.slice(0, 6)}`,
+      `${base}-${user.id.slice(-6)}`,
+      `wanderer-${user.id.slice(0, 6)}`,
+    ];
+
+    for (const username of candidates) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .insert({ user_id: user.id, username })
+        .select("username, bio, interests, avatar_url")
+        .single();
+      if (!error && data) {
+        setProfile(data);
+        return;
+      }
+      if (error && error.code !== "23505") return;
+      const created = await fetchProfile(user.id);
+      if (created) return;
+    }
   };
 
   useEffect(() => {
@@ -35,7 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
-      if (session?.user) fetchProfile(session.user.id);
+      if (session?.user) void ensureProfile(session.user);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -44,7 +85,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoading(false);
       if (session?.user) {
         // Defer Supabase calls inside onAuthStateChange to avoid deadlocks
-        setTimeout(() => fetchProfile(session.user.id), 0);
+        setTimeout(() => void ensureProfile(session.user as User), 0);
       } else {
         setProfile(null);
       }
