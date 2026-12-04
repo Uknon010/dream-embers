@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const skillSecurityMigration = readFileSync(
-  resolve(process.cwd(), "drizzle/migrations/0004_secure_user_skill_progression.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261201000005_secure_user_skill_progression.sql"),
   "utf8",
 );
 const profilePage = readFileSync(resolve(process.cwd(), "src/pages/ProfilePage.tsx"), "utf8");

@@ -18,7 +18,7 @@ Vesper is a quiet social app for late-night conversations about books, music, ga
 - Tailwind CSS 3 and shadcn/ui (Radix primitives)
 - Supabase Auth, Postgres, Realtime, and Edge Functions
 - Vitest and Testing Library
-- Drizzle Kit for migration tooling
+- Supabase CLI for migrations
 
 ## Local setup
 
@@ -51,7 +51,7 @@ The Vite development server listens on port `8080` by default.
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Public publishable/anon key used by the browser client and Edge Function requests |
 | `VITE_SUPABASE_PROJECT_ID` | Supabase project reference for local tooling and OAuth setup documentation |
 
-The current browser client reads the URL and publishable key directly. `LOVABLE_DB_MIGRATION_URL` is separately consumed by `drizzle.config.ts` for Drizzle CLI database access; it is not a browser variable and should contain a direct database connection string only when running migration tooling locally.
+The browser client reads the URL and publishable key directly. The Aether Edge Function uses a separate `GEMINI_API_KEY` secret; set it with `supabase secrets set GEMINI_API_KEY=...` and never expose it through a `VITE_` variable.
 
 ## Google OAuth setup
 
@@ -89,31 +89,18 @@ npm run test:watch   # Run Vitest in watch mode
 
 The test suite includes Aether input validation, social-access policy checks, and user-skill security checks. Run all tests after changing queries, authentication, migrations, or Edge Function inputs.
 
-## Migration folders
+## Migrations
 
-Two migration inventories exist for separate workflows. Inspect the target database before applying them and do not assume both folders should be replayed over an existing deployment.
+All schema and security migrations live in `supabase/migrations/` and are applied in timestamp order by the Supabase CLI. A fresh database receives the complete schema and the later hardening series in one run:
 
-### `supabase/migrations/`
+- `20260308…`–`20260310…`: application schema, policies, and baseline policy refinements
+- `20261201000001`: server-maintained engagement counters and restricted avatar reads
+- `20261201000002`: removal of an unnecessary counter-refresh trigger
+- `20261201000003`: scoped social reads and owner-only writes
+- `20261201000004`: social records validated against real profiles
+- `20261201000005`: Level 1 / 0 XP skill insertion and removal of direct client updates to progress
 
-Six timestamped SQL migrations create the original application schema and subsequent baseline policy updates:
-
-- Profiles, rooms, room messages, posts, comments, likes, and notifications
-- User skills and direct messages
-- Direct-message policy corrections
-- Follows and post reactions
-- Authenticated-role and ownership policy refinements
-
-### `drizzle/migrations/`
-
-Five numbered SQL migrations (`0000`–`0004`) form the later security-hardening series:
-
-- Server-maintained engagement counters and restricted avatar reads
-- Removal of an unnecessary counter-refresh trigger
-- Scoped social reads and owner-only writes
-- Social records validated against real profiles
-- Level 1 / 0 XP skill insertion and removal of direct client updates to progress
-
-`drizzle/migrations/meta/` contains the matching snapshots and journal. `drizzle/schema.ts` is intentionally blank; the reviewed SQL files are the source of truth for this hardening series.
+Apply them to a linked project with `supabase db push`.
 
 ## Security notes
 

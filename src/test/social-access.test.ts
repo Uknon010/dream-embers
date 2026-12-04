@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const sharedAccessMigration = readFileSync(
-  resolve(process.cwd(), "drizzle/migrations/0002_scope_shared_social_reads.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261201000003_scope_shared_social_reads.sql"),
   "utf8",
 );
 const relatedRecordsMigration = readFileSync(
-  resolve(process.cwd(), "drizzle/migrations/0003_scope_social_records_to_profiles.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261201000004_scope_social_records_to_profiles.sql"),
   "utf8",
 );
 
