@@ -239,3 +239,38 @@
   0%, 100% { opacity: 0.3; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.2); }
 }
+
+/* Vesper polish utilities */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+html {
+  -webkit-tap-highlight-color: hsl(var(--primary) / 0.14);
+}
+@media (pointer: fine) {
+  html { overscroll-behavior: none; }
+}
+a, button, input, textarea, select {
+  touch-action: manipulation;
+}
+p, blockquote {
+  text-wrap: pretty;
+}
+.animate-popover-in {
+  animation: popoverIn 160ms var(--ease-out) forwards;
+}
+@keyframes popoverIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fadeOnly {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-popover-in {
+    animation: fadeOnly 150ms ease forwards !important;
+    transform: none !important;
+  }
+}
