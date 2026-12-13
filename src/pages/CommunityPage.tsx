@@ -416,7 +416,7 @@ export default function CommunityPage() {
                   type="button"
                   aria-pressed={newPost === chip.text}
                   onClick={() => setNewPost(chip.text)}
-                  className={`rounded-md border px-3 py-1.5 font-ui text-xs transition-colors duration-180 ${
+                  className={`rounded-md border px-3 py-1.5 font-ui text-xs transition-colors duration-200 ${
                     newPost === chip.text
                       ? "border-primary bg-primary text-primary-foreground font-medium"
                       : "border-border/80 bg-secondary/45 text-muted-foreground hover:border-primary/50 hover:text-foreground"
@@ -459,7 +459,7 @@ export default function CommunityPage() {
           <button
             type="button"
             onClick={() => setComposing(true)}
-            className="w-full rounded-lg border border-border/80 bg-card px-4 py-3.5 mb-6 flex items-center gap-3 text-left transition-[border-color,background-color] duration-180 hover:border-primary/50 hover:bg-secondary/35"
+            className="w-full rounded-lg border border-border/80 bg-card px-4 py-3.5 mb-6 flex items-center gap-3 text-left transition-[border-color,background-color] duration-200 hover:border-primary/50 hover:bg-secondary/35"
           >
             <div className="w-9 h-9 rounded-md bg-secondary/75 border border-border/80 flex items-center justify-center shrink-0">
               <PenLine className="w-4 h-4 text-primary" />
@@ -497,7 +497,7 @@ export default function CommunityPage() {
                 aria-selected={active}
                 type="button"
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-[background-color,color] duration-180 ${
+                className={`flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-[background-color,color] duration-200 ${
                   active
                     ? "bg-secondary text-foreground font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary/45"
@@ -543,13 +543,13 @@ export default function CommunityPage() {
                 <article
                   id={post.id}
                   key={post.id}
-                  className="rounded-lg border border-border/80 bg-card p-5 transition-colors duration-180 hover:border-border"
+                  className="rounded-lg border border-border/80 bg-card p-5 transition-colors duration-200 hover:border-border"
                 >
                   <div className="flex items-center justify-between mb-3.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <Link to={`/profile/${encodeURIComponent(post.username)}`} className="shrink-0">
                         <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs transition-opacity duration-180 hover:opacity-85"
+                          className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs transition-opacity duration-200 hover:opacity-85"
                           style={{ backgroundColor: `${color}1f`, color, border: `1px solid ${color}38` }}
                         >
                           {(post.username[0] || "?").toUpperCase()}
@@ -558,7 +558,7 @@ export default function CommunityPage() {
                       <div className="min-w-0">
                         <Link
                           to={`/profile/${encodeURIComponent(post.username)}`}
-                          className="hover:text-primary transition-colors duration-180"
+                          className="hover:text-primary transition-colors duration-200"
                         >
                           <p className="font-ui text-sm font-medium leading-tight truncate">{post.username}</p>
                         </Link>
@@ -657,9 +657,9 @@ export default function CommunityPage() {
                           key={r.emoji}
                           type="button"
                           onClick={() => user && toggleReaction(post.id, r.emoji)}
-                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-ui text-xs tabular-nums transition-colors duration-180 border ${
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-ui text-xs tabular-nums transition-colors duration-200 border ${
                             r.reacted
-                              ? "bg-primary/14 border-primary/40 text-primary"
+                              ? "bg-primary/15 border-primary/40 text-primary"
                               : "bg-secondary/50 border-border/65 text-muted-foreground hover:border-primary/35 hover:text-foreground"
                           }`}
                         >
@@ -674,7 +674,7 @@ export default function CommunityPage() {
                             aria-label="Add reaction"
                             aria-expanded={pickerOpen}
                             onClick={() => setOpenReactionPickerId(pickerOpen ? null : post.id)}
-                            className="flex items-center justify-center h-7 w-7 rounded-md border border-dashed border-border/70 text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors duration-180"
+                            className="flex items-center justify-center h-7 w-7 rounded-md border border-dashed border-border/70 text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors duration-200"
                           >
                             <SmilePlus className="w-3.5 h-3.5" />
                           </button>
@@ -689,8 +689,8 @@ export default function CommunityPage() {
                                   type="button"
                                   aria-label={`React with ${emoji}`}
                                   onClick={() => toggleReaction(post.id, emoji)}
-                                  className={`w-8 h-8 flex items-center justify-center rounded-md text-base hover:bg-secondary transition-colors duration-180 ${
-                                    postReactions[emoji]?.reacted ? "bg-primary/18" : ""
+                                  className={`w-8 h-8 flex items-center justify-center rounded-md text-base hover:bg-secondary transition-colors duration-200 ${
+                                    postReactions[emoji]?.reacted ? "bg-primary/20" : ""
                                   }`}
                                 >
                                   {emoji}
@@ -708,7 +708,7 @@ export default function CommunityPage() {
                     <button
                       type="button"
                       onClick={() => toggleLike(post)}
-                      className={`flex items-center gap-1.5 py-1 font-ui text-xs tabular-nums transition-colors duration-180 ${
+                      className={`flex items-center gap-1.5 py-1 font-ui text-xs tabular-nums transition-colors duration-200 ${
                         liked ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -718,7 +718,7 @@ export default function CommunityPage() {
                     <button
                       type="button"
                       onClick={() => toggleComments(post.id)}
-                      className="flex items-center gap-1.5 py-1 font-ui text-xs tabular-nums text-muted-foreground hover:text-foreground transition-colors duration-180"
+                      className="flex items-center gap-1.5 py-1 font-ui text-xs tabular-nums text-muted-foreground hover:text-foreground transition-colors duration-200"
                     >
                       <MessageCircle className="w-4 h-4" strokeWidth={1.6} />
                       {post.comment_count ?? 0}
@@ -734,7 +734,7 @@ export default function CommunityPage() {
                           .then(() => toast({ title: "Link copied" }))
                           .catch(() => toast({ title: "Could not copy link", variant: "destructive" }));
                       }}
-                      className="flex items-center gap-1.5 py-1 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors duration-180 ml-auto"
+                      className="flex items-center gap-1.5 py-1 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors duration-200 ml-auto"
                     >
                       <Share className="w-3.5 h-3.5" strokeWidth={1.6} />
                       Share

@@ -97,7 +97,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
       <div className="w-full max-w-md relative animate-fade-in">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6 group" aria-label="Vesper home">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-180 group-hover:border-primary/60 group-hover:bg-primary/10">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
               <Flame className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
             </span>
             <span translate="no" className="font-display text-2xl leading-none tracking-tight">Vesper</span>
@@ -255,7 +255,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors duration-180"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors duration-200"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}

@@ -278,7 +278,7 @@ export default function ChatRoom() {
                     type="button"
                     role="menuitem"
                     onClick={handleCopyLink}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-180"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-200"
                   >
                     <Link2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                     Copy room link
@@ -290,7 +290,7 @@ export default function ChatRoom() {
                       setShowGuidelines(true);
                       setShowMenu(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-180"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-200"
                   >
                     <ShieldAlert className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                     Room guidelines
@@ -323,7 +323,7 @@ export default function ChatRoom() {
                   type="button"
                   onClick={() => setShowMembers(false)}
                   aria-label="Close speakers list"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors duration-180"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors duration-200"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -336,7 +336,7 @@ export default function ChatRoom() {
                     <Link
                       key={p.userId}
                       to={`/profile/${encodeURIComponent(p.username)}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-secondary/65 border border-border/75 font-ui text-xs hover:border-primary/50 hover:text-foreground transition-colors duration-180"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-secondary/65 border border-border/75 font-ui text-xs hover:border-primary/50 hover:text-foreground transition-colors duration-200"
                     >
                       <span>{p.username}</span>
                       <span className="text-muted-foreground tabular-nums">· {p.count}</span>
@@ -388,7 +388,7 @@ export default function ChatRoom() {
                 <div key={msg.id} className={`group flex gap-3 animate-fade-in ${isMe ? "flex-row-reverse" : ""}`}>
                   <Link
                     to={`/profile/${encodeURIComponent(msg.username)}`}
-                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs transition-opacity duration-180 hover:opacity-85"
+                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs transition-opacity duration-200 hover:opacity-85"
                     style={{ backgroundColor: `${color}1f`, color, border: `1px solid ${color}38` }}
                   >
                     {(msg.username[0] || "?").toUpperCase()}
@@ -398,7 +398,7 @@ export default function ChatRoom() {
                       <div className="flex items-center gap-2 px-1">
                         <Link
                           to={`/profile/${encodeURIComponent(msg.username)}`}
-                          className="font-ui text-xs font-medium text-foreground/85 hover:text-primary transition-colors duration-180"
+                          className="font-ui text-xs font-medium text-foreground/85 hover:text-primary transition-colors duration-200"
                         >
                           {msg.username}
                         </Link>
@@ -407,7 +407,7 @@ export default function ChatRoom() {
                           onClick={() => handleReportMessage(msg)}
                           title="Report message"
                           aria-label={`Report message from ${msg.username}`}
-                          className="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity duration-180"
+                          className="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity duration-200"
                         >
                           <Flag className="w-3 h-3" />
                         </button>
@@ -416,7 +416,7 @@ export default function ChatRoom() {
                           onClick={() => handleBlockUser(msg.user_id, msg.username)}
                           title={`Block ${msg.username}`}
                           aria-label={`Block ${msg.username}`}
-                          className="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity duration-180"
+                          className="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity duration-200"
                         >
                           <Ban className="w-3 h-3" />
                         </button>
@@ -425,7 +425,7 @@ export default function ChatRoom() {
                     <div
                       className={`px-4 py-2.5 rounded-2xl font-body text-[15px] leading-relaxed break-words ${
                         isMe
-                          ? "bg-primary/14 border border-primary/28 text-foreground rounded-tr-sm"
+                          ? "bg-primary/15 border border-primary/30 text-foreground rounded-tr-sm"
                           : "bg-card border border-border/80 text-foreground/95 rounded-tl-sm"
                       }`}
                     >
@@ -456,7 +456,7 @@ export default function ChatRoom() {
                     type="button"
                     aria-label={`Insert ${emoji}`}
                     onClick={() => setInput((prev) => prev + emoji)}
-                    className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md hover:bg-secondary text-base transition-colors duration-180"
+                    className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md hover:bg-secondary text-base transition-colors duration-200"
                   >
                     {emoji}
                   </button>

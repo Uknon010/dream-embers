@@ -212,7 +212,7 @@ export default function NotificationsPage() {
                   key={notif.id}
                   onClick={() => markRead(notif.id)}
                   className={`glass rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:glow-border flex gap-4 items-start group ${
-                    !notif.read ? "border-l-2 border-l-primary bg-primary/3" : "opacity-70 hover:opacity-100"
+                    !notif.read ? "border-l-2 border-l-primary bg-primary/5" : "opacity-70 hover:opacity-100"
                   }`}
                 >
                   <div

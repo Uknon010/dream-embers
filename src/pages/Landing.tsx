@@ -87,19 +87,19 @@ export default function Landing() {
         Skip to content
       </a>
 
-      <nav className="sticky top-0 z-50 border-b border-border/80 bg-background/92 backdrop-blur-md" aria-label="Main navigation">
+      <nav className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-md" aria-label="Main navigation">
         <div className="container flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-4">
           <Link to="/" className="flex min-w-0 items-center gap-2.5 group whitespace-nowrap shrink-0" aria-label="Vesper home">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-180 group-hover:border-primary/60 group-hover:bg-primary/10">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
               <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             </span>
             <span translate="no" className="font-display text-2xl leading-none tracking-tight">Vesper</span>
           </Link>
 
           <div className="hidden items-center gap-7 font-ui text-sm text-muted-foreground md:flex">
-            <Link to="/rooms" className="transition-colors duration-180 hover:text-foreground whitespace-nowrap">Rooms</Link>
-            <Link to="/bot" className="transition-colors duration-180 hover:text-foreground whitespace-nowrap">Aether AI</Link>
-            <Link to="/about" className="transition-colors duration-180 hover:text-foreground whitespace-nowrap">About</Link>
+            <Link to="/rooms" className="transition-colors duration-200 hover:text-foreground whitespace-nowrap">Rooms</Link>
+            <Link to="/bot" className="transition-colors duration-200 hover:text-foreground whitespace-nowrap">Aether AI</Link>
+            <Link to="/about" className="transition-colors duration-200 hover:text-foreground whitespace-nowrap">About</Link>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -206,15 +206,15 @@ export default function Landing() {
 
                 <Link
                   to="/signup"
-                  className="group flex items-center gap-3 border-t border-border/80 bg-secondary/40 px-4 py-3.5 transition-colors duration-180 hover:bg-secondary/75 sm:px-5"
+                  className="group flex items-center gap-3 border-t border-border/80 bg-secondary/40 px-4 py-3.5 transition-colors duration-200 hover:bg-secondary/75 sm:px-5"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border font-ui text-[10px] text-muted-foreground">
                     You
                   </span>
-                  <span className="min-w-0 flex-1 font-ui text-sm text-muted-foreground group-hover:text-foreground transition-colors duration-180">
+                  <span className="min-w-0 flex-1 font-ui text-sm text-muted-foreground group-hover:text-foreground transition-colors duration-200">
                     Join the conversation
                   </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform duration-180 group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               </div>
               <p className="mt-3 font-ui text-[11px] leading-relaxed text-muted-foreground">
@@ -241,14 +241,14 @@ export default function Landing() {
                 <Link
                   key={room.name}
                   to={`/rooms/${room.id}`}
-                  className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border/80 py-5 transition-colors duration-180 hover:bg-card/75 sm:gap-5 sm:px-3"
+                  className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border/80 py-5 transition-colors duration-200 hover:bg-card/75 sm:gap-5 sm:px-3"
                 >
-                  <room.icon className="h-5 w-5 text-primary/90 transition-colors duration-180 group-hover:text-primary" strokeWidth={1.5} aria-hidden="true" />
+                  <room.icon className="h-5 w-5 text-primary/90 transition-colors duration-200 group-hover:text-primary" strokeWidth={1.5} aria-hidden="true" />
                   <div className="min-w-0">
                     <h3 className="font-ui text-sm font-medium sm:text-base">{room.name}</h3>
                     <p className="mt-1 font-body text-sm leading-6 text-muted-foreground">{room.description}</p>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[transform,color] duration-180 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                 </Link>
               ))}
             </div>

@@ -97,14 +97,14 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
       </a>
 
       {/* Top Nav */}
-      <header className="fixed top-0 left-0 right-0 z-50 h-14 sm:h-16 border-b border-border/80 bg-background/92 backdrop-blur-md">
+      <header className="fixed top-0 left-0 right-0 z-50 h-14 sm:h-16 border-b border-border/80 bg-background/95 backdrop-blur-md">
         <div className="container h-full flex items-center justify-between gap-4 max-w-6xl mx-auto">
           <Link
             to="/"
             className="flex items-center gap-2.5 shrink-0 whitespace-nowrap group"
             aria-label="Vesper home"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-180 group-hover:border-primary/60 group-hover:bg-primary/10">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
               <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             </span>
             <span translate="no" className="font-display text-xl leading-none tracking-tight">Vesper</span>
@@ -121,7 +121,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                   to={item.path}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center gap-2 px-3 py-2 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-colors duration-180",
+                    "relative flex items-center gap-2 px-3 py-2 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-colors duration-200",
                     active
                       ? "bg-secondary/90 text-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground hover:bg-secondary/45",
@@ -162,7 +162,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
             <button
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="flex md:hidden h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors duration-180 hover:bg-secondary/70 hover:text-foreground"
+              className="flex md:hidden h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 hover:bg-secondary/70 hover:text-foreground"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
             >
@@ -174,7 +174,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 top-14 z-40 bg-background/96 backdrop-blur-md md:hidden px-4 py-5 overflow-y-auto overscroll-contain animate-fade-in">
+        <div className="fixed inset-0 top-14 z-40 bg-background/95 backdrop-blur-md md:hidden px-4 py-5 overflow-y-auto overscroll-contain animate-fade-in">
           <nav className="flex flex-col divide-y divide-border/60 border-y border-border/60" aria-label="Mobile menu">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
@@ -186,7 +186,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                   onClick={() => setMobileMenuOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-180",
+                    "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-200",
                     active ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -204,7 +204,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               to="/bot"
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
-                "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-180",
+                "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-200",
                 pathname === "/bot" ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -215,7 +215,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               to="/about"
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
-                "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-180",
+                "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-200",
                 pathname === "/about" ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -262,7 +262,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 to={item.path}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex-1 flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[46px] transition-colors duration-180 relative",
+                  "flex-1 flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[46px] transition-colors duration-200 relative",
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >

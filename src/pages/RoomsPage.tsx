@@ -191,7 +191,7 @@ export default function RoomsPage() {
               type="button"
               aria-pressed={activeFilter === interest}
               onClick={() => setActiveFilter(interest)}
-              className={`min-h-[38px] whitespace-nowrap shrink-0 rounded-md border px-3.5 py-1.5 font-ui text-xs transition-[background-color,border-color,color] duration-180 ${
+              className={`min-h-[38px] whitespace-nowrap shrink-0 rounded-md border px-3.5 py-1.5 font-ui text-xs transition-[background-color,border-color,color] duration-200 ${
                 activeFilter === interest
                   ? "border-primary bg-primary text-primary-foreground font-medium"
                   : "border-border/80 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
@@ -210,7 +210,7 @@ export default function RoomsPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {spotlightRooms.map(({ room }) => (
                 <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-                  <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-[border-color,background-color] duration-180 group-hover:border-primary/55 group-hover:bg-secondary/45">
+                  <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-[border-color,background-color] duration-200 group-hover:border-primary/55 group-hover:bg-secondary/45">
                     <div className="flex items-center gap-2.5">
                       <room.icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
                       <h3 className="min-w-0 truncate font-ui text-sm font-medium">{room.name}</h3>
@@ -232,9 +232,9 @@ export default function RoomsPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filtered.map((room) => (
             <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-              <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-180 group-hover:border-primary/50 group-hover:bg-secondary/40">
+              <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-180 group-hover:border-primary/40 group-hover:text-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
                     <room.icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -256,10 +256,10 @@ export default function RoomsPage() {
                     <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                     {room.isCustom ? "Custom room" : "Public room"}
                   </span>
-                  <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-180 group-hover:text-primary">
+                  <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-200 group-hover:text-primary">
                     Enter room
                     <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform duration-180 group-hover:translate-x-0.5"
+                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </span>
@@ -318,7 +318,7 @@ export default function RoomsPage() {
               type="button"
               onClick={() => setCreateOpen(false)}
               aria-label="Close modal"
-              className="absolute top-3.5 right-3.5 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors duration-180"
+              className="absolute top-3.5 right-3.5 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors duration-200"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -369,7 +369,7 @@ export default function RoomsPage() {
                       type="button"
                       aria-pressed={roomCategory === cat}
                       onClick={() => setRoomCategory(cat)}
-                      className={`px-3 py-1.5 rounded-md border font-ui text-xs transition-colors duration-180 ${
+                      className={`px-3 py-1.5 rounded-md border font-ui text-xs transition-colors duration-200 ${
                         roomCategory === cat
                           ? "border-primary bg-primary text-primary-foreground font-medium"
                           : "border-border/80 bg-card text-muted-foreground hover:text-foreground"
