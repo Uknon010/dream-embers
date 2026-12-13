@@ -6,9 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Link, useNavigate } from "react-router-dom";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { SKILLS } from "@/lib/skillSystem";
 import { useAuth } from "@/contexts/AuthContext";
+import { getBlockedUserIds } from "@/lib/safety";
+
+const FALLBACK_PROMPTS = [
+  "What's a book, record, or game you wish you could experience again for the first time?",
+  "What quiet habit has made your nights noticeably better lately?",
+  "If you could ask a room of strangers one honest question tonight, what would it be?",
+];
 
 type Profile = {
   user_id: string;
@@ -46,18 +53,22 @@ export default function DiscoverPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [promptIndex, setPromptIndex] = useState(0);
-  const [conversationPrompts, setConversationPrompts] = useState<string[]>([]);
+  const [conversationPrompts, setConversationPrompts] = useState<string[]>(FALLBACK_PROMPTS);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [skillsMap, setSkillsMap] = useState<Map<string, UserSkill[]>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isSupabaseConfigured);
   const [search, setSearch] = useState("");
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [followLoading, setFollowLoading] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    loadPeople();
-    loadConversationPrompts();
-    if (user) loadFollowing();
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+    void loadPeople();
+    void loadConversationPrompts();
+    if (user) void loadFollowing();
   }, [user]);
 
   const loadConversationPrompts = async () => {
@@ -67,11 +78,13 @@ export default function DiscoverPage() {
       .order("active_date", { ascending: false, nullsFirst: false })
       .limit(30);
 
-    setConversationPrompts(error ? [] : (data ?? []).map((prompt) => prompt.question));
+    const next = !error && data && data.length > 0 ? data.map((prompt) => prompt.question) : FALLBACK_PROMPTS;
+    setConversationPrompts(next);
     setPromptIndex(0);
   };
 
   const loadPeople = async () => {
+    if (!isSupabaseConfigured) return;
     setLoading(true);
     const { data: profileData } = await supabase
       .from("profiles")
@@ -131,10 +144,13 @@ export default function DiscoverPage() {
 
   const nextPrompt = () => setPromptIndex((i) => (i + 1) % Math.max(conversationPrompts.length, 1));
 
+  const blockedIds = getBlockedUserIds();
   const filtered = profiles.filter((p) =>
-    !search ||
-    p.username.toLowerCase().includes(search.toLowerCase()) ||
-    (p.bio ?? "").toLowerCase().includes(search.toLowerCase())
+    !blockedIds.has(p.user_id) && (
+      !search ||
+      p.username.toLowerCase().includes(search.toLowerCase()) ||
+      (p.bio ?? "").toLowerCase().includes(search.toLowerCase())
+    )
   );
 
   const handleRandomMatch = () => {

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Moon, Lock, Eye, EyeOff, AlertCircle, CheckCircle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -12,28 +12,49 @@ export default function ResetPasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [validSession, setValidSession] = useState(false);
 
   useEffect(() => {
-    // Supabase sets the session from the recovery token in the URL hash automatically
-    supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
+    if (!isSupabaseConfigured) {
+      setChecking(false);
+      return;
+    }
+
+    let active = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === "PASSWORD_RECOVERY" || session) {
         setValidSession(true);
+        setChecking(false);
       }
     });
 
-    // Also check if there's already a session (user came from email link)
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setValidSession(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!active) return;
+        if (session) setValidSession(true);
+        setChecking(false);
+      })
+      .catch(() => {
+        if (active) setChecking(false);
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
@@ -42,11 +63,10 @@ export default function ResetPasswordPage() {
       setError("Passwords do not match.");
       return;
     }
-
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) {
-      setError(error.message);
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) {
+      setError(updateError.message);
     } else {
       setDone(true);
       setTimeout(() => navigate("/rooms"), 2000);
@@ -67,12 +87,17 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="glass rounded-2xl p-8 shadow-elevated">
-          {done ? (
+          {checking ? (
+            <div className="text-center py-6 text-muted-foreground">
+              <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-3" />
+              <p className="font-ui text-xs">Verifying reset link...</p>
+            </div>
+          ) : done ? (
             <div className="text-center">
-              <div className="w-12 h-12 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-6 h-6 text-green-400" />
+              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+                <CheckCircle className="w-6 h-6 text-emerald-400" />
               </div>
-              <p className="font-body text-sm text-green-400 mb-2">Password updated!</p>
+              <p className="font-body text-sm text-emerald-400 mb-2">Password updated!</p>
               <p className="font-body text-xs text-muted-foreground">Redirecting you to the app...</p>
             </div>
           ) : !validSession ? (
@@ -80,7 +105,9 @@ export default function ResetPasswordPage() {
               <AlertCircle className="w-8 h-8 mx-auto mb-3 text-destructive opacity-60" />
               <p className="font-body text-sm mb-4">Invalid or expired reset link.</p>
               <Link to="/login">
-                <Button variant="gothic-outline" size="sm">Back to Sign In</Button>
+                <Button variant="gothic-outline" size="sm">
+                  Back to Sign In
+                </Button>
               </Link>
             </div>
           ) : (
@@ -93,7 +120,9 @@ export default function ResetPasswordPage() {
               )}
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">New Password</Label>
+                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
+                    New Password
+                  </Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
@@ -109,6 +138,7 @@ export default function ResetPasswordPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -116,7 +146,9 @@ export default function ResetPasswordPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">Confirm Password</Label>
+                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
+                    Confirm Password
+                  </Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input

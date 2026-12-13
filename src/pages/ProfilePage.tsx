@@ -1,26 +1,43 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Camera, Edit3, Save, X, Moon, Sparkles, Music, Brain, Gamepad2, Coffee, BookOpen, Plus, Trash2, Trophy, Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  Camera,
+  Edit3,
+  Save,
+  X,
+  Plus,
+  Trophy,
+  Trash2,
+  BookOpen,
+  Music2,
+  Clapperboard,
+  Gamepad2,
+  Cpu,
+  Coffee,
+  Moon,
+  Flame,
+} from "lucide-react";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
-import { SKILLS, getTierForLevel, TIERS } from "@/lib/skillSystem";
+import { SKILLS, TIERS } from "@/lib/skillSystem";
+import { sanitizeSafeUrl } from "@/lib/safety";
 
 const ALL_INTERESTS = [
-  { id: "philosophy", label: "Philosophy", icon: Brain },
-  { id: "music", label: "Music", icon: Music },
+  { id: "philosophy", label: "Philosophy", icon: BookOpen },
+  { id: "music", label: "Music", icon: Music2 },
+  { id: "anime", label: "Anime", icon: Clapperboard },
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
-  { id: "anime", label: "Anime", icon: Sparkles },
-  { id: "tech", label: "Technology", icon: BookOpen },
-  { id: "coffee", label: "Slow Living", icon: Coffee },
-  { id: "poetry", label: "Poetry", icon: Moon },
-  { id: "night", label: "Late Night", icon: Moon },
+  { id: "tech", label: "Tech", icon: Cpu },
+  { id: "coffee", label: "Coffee", icon: Coffee },
+  { id: "late-night", label: "Late Night", icon: Moon },
+  { id: "trending", label: "Trending", icon: Flame },
 ];
 
 type UserSkill = {
@@ -31,21 +48,26 @@ type UserSkill = {
 };
 
 export default function ProfilePage() {
-  const { user, profile: authProfile, signOut } = useAuth();
+  const { user, profile: authProfile, signOut, refreshProfile } = useAuth();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "skills" | "perks">("overview");
   const [userSkills, setUserSkills] = useState<UserSkill[]>([]);
   const [addingSkill, setAddingSkill] = useState(false);
-  const [selectedNewSkill, setSelectedNewSkill] = useState(SKILLS[0].name);
-  const [postCount, setPostCount] = useState<number>(0);
+  const [selectedNewSkill, setSelectedNewSkill] = useState(SKILLS[0]?.name ?? "philosophy");
+  const [postCount, setPostCount] = useState(0);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+
   const [profile, setProfile] = useState({
     username: authProfile?.username ?? "",
     bio: authProfile?.bio ?? "",
     interests: (authProfile?.interests ?? []) as string[],
+    avatar_url: authProfile?.avatar_url ?? null,
   });
   const [draft, setDraft] = useState(profile);
 
@@ -55,6 +77,7 @@ export default function ProfilePage() {
         username: authProfile.username,
         bio: authProfile.bio ?? "",
         interests: (authProfile.interests ?? []) as string[],
+        avatar_url: authProfile.avatar_url ?? null,
       };
       setProfile(p);
       setDraft(p);
@@ -62,9 +85,9 @@ export default function ProfilePage() {
   }, [authProfile]);
 
   useEffect(() => {
-    if (user) {
-      loadSkills();
-      loadPostCount();
+    if (user && isSupabaseConfigured) {
+      void loadSkills();
+      void loadPostCount();
     }
   }, [user]);
 
@@ -90,6 +113,42 @@ export default function ProfilePage() {
     setFollowingCount(followingRes.count ?? 0);
   };
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !isSupabaseConfigured) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Please choose an image file", variant: "destructive" });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Image must be under 2 MB", variant: "destructive" });
+      return;
+    }
+
+    setUploadingAvatar(true);
+    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+    const filePath = `${user.id}/avatar-${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast({ title: "Avatar upload failed", description: uploadError.message, variant: "destructive" });
+      setUploadingAvatar(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const safeUrl = sanitizeSafeUrl(urlData?.publicUrl);
+    if (safeUrl) {
+      setDraft((d) => ({ ...d, avatar_url: safeUrl }));
+      toast({ title: "Avatar uploaded — click Save to apply" });
+    }
+    setUploadingAvatar(false);
+  };
+
   const addSkill = async () => {
     if (!user) return;
     const existing = userSkills.find((s) => s.skill_name === selectedNewSkill);
@@ -102,15 +161,21 @@ export default function ProfilePage() {
       .insert({ user_id: user.id, skill_name: selectedNewSkill, level: 1, xp: 0 })
       .select()
       .single();
-    if (!error && data) {
+    if (error) {
+      toast({ title: "Could not add skill", description: error.message, variant: "destructive" });
+    } else if (data) {
       setUserSkills([...userSkills, data]);
       setAddingSkill(false);
-      toast({ title: "Skill added!", description: `${selectedNewSkill} tracking started at Level 1.` });
+      toast({ title: "Skill added", description: `${selectedNewSkill} tracking started at Level 1.` });
     }
   };
 
   const removeSkill = async (skillId: string) => {
-    await supabase.from("user_skills").delete().eq("id", skillId);
+    const { error } = await supabase.from("user_skills").delete().eq("id", skillId);
+    if (error) {
+      toast({ title: "Could not remove skill", description: error.message, variant: "destructive" });
+      return;
+    }
     setUserSkills(userSkills.filter((s) => s.id !== skillId));
   };
 
@@ -125,15 +190,36 @@ export default function ProfilePage() {
 
   const save = async () => {
     if (!user) return;
+    const cleanedUsername = draft.username.trim();
+    if (cleanedUsername.length < 3) {
+      toast({ title: "Username must be at least 3 characters", variant: "destructive" });
+      return;
+    }
+
     setSaving(true);
+    const safeAvatarUrl = sanitizeSafeUrl(draft.avatar_url);
     const { error } = await supabase
       .from("profiles")
-      .update({ username: draft.username, bio: draft.bio, interests: draft.interests })
+      .update({
+        username: cleanedUsername,
+        bio: draft.bio.trim(),
+        interests: draft.interests,
+        avatar_url: safeAvatarUrl,
+      })
       .eq("user_id", user.id);
+
     if (error) {
       toast({ title: "Error saving profile", description: error.message, variant: "destructive" });
     } else {
-      setProfile(draft);
+      const updated = {
+        username: cleanedUsername,
+        bio: draft.bio.trim(),
+        interests: draft.interests,
+        avatar_url: safeAvatarUrl,
+      };
+      setProfile(updated);
+      setDraft(updated);
+      await refreshProfile();
       toast({ title: "Profile saved" });
       setEditing(false);
     }
@@ -145,56 +231,98 @@ export default function ProfilePage() {
     : "Recently";
 
   const availableSkills = SKILLS.filter((s) => !userSkills.find((us) => us.skill_name === s.name));
+  const activeAvatarUrl = sanitizeSafeUrl((editing ? draft : profile).avatar_url);
 
   return (
     <AppShell>
       <div className="max-w-2xl mx-auto px-4 py-8">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleAvatarUpload}
+          className="hidden"
+          aria-label="Upload profile avatar"
+        />
 
         {/* Profile Header Card */}
         <div className="glass rounded-2xl mb-6 relative overflow-hidden">
           <div className="h-20 border-b border-border bg-secondary" />
-
           <div className="px-6 pb-6 -mt-10 relative">
             <div className="flex items-end justify-between mb-4">
-              {/* Avatar */}
               <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-primary/20 border-4 border-background flex items-center justify-center font-display text-3xl text-primary transition-all duration-300">
-                  {profile.username ? profile.username[0].toUpperCase() : "?"}
+                <div className="w-20 h-20 rounded-full bg-primary/20 border-4 border-background flex items-center justify-center font-display text-3xl text-primary overflow-hidden">
+                  {activeAvatarUrl ? (
+                    <img
+                      src={activeAvatarUrl}
+                      alt={`${profile.username || "User"} avatar`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : profile.username ? (
+                    profile.username[0].toUpperCase()
+                  ) : (
+                    "?"
+                  )}
                 </div>
                 {editing && (
-                  <button className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary border-2 border-background flex items-center justify-center">
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Upload avatar image"
+                    aria-label="Upload avatar image"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary border-2 border-background flex items-center justify-center hover:bg-primary/90 disabled:opacity-50"
+                  >
                     <Camera className="w-3 h-3 text-primary-foreground" />
                   </button>
                 )}
               </div>
 
-              {/* Actions */}
               {!editing ? (
                 <div className="flex gap-2 mb-2">
                   <Button variant="gothic-outline" size="sm" onClick={() => setEditing(true)}>
                     <Edit3 className="w-3 h-3 mr-1" /> Edit
                   </Button>
-                  <Button variant="gothic-ghost" size="sm" onClick={signOut}>Sign Out</Button>
+                  <Button variant="gothic-ghost" size="sm" onClick={signOut}>
+                    Sign Out
+                  </Button>
                 </div>
               ) : (
                 <div className="flex gap-2 mb-2">
-                  <Button variant="gothic-ghost" size="sm" onClick={() => { setDraft(profile); setEditing(false); }} disabled={saving}>
+                  <Button
+                    variant="gothic-ghost"
+                    size="sm"
+                    onClick={() => {
+                      setDraft(profile);
+                      setEditing(false);
+                    }}
+                    disabled={saving}
+                    aria-label="Cancel editing"
+                  >
                     <X className="w-3 h-3" />
                   </Button>
-                  <Button variant="gothic" size="sm" onClick={save} disabled={saving}>
-                    {saving ? <div className="w-3 h-3 border border-primary-foreground/50 border-t-primary-foreground rounded-full animate-spin" /> : <><Save className="w-3 h-3 mr-1" />Save</>}
+                  <Button variant="gothic" size="sm" onClick={save} disabled={saving || uploadingAvatar}>
+                    {saving ? (
+                      <div className="w-3 h-3 border border-primary-foreground/50 border-t-primary-foreground rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <Save className="w-3 h-3 mr-1" />
+                        Save
+                      </>
+                    )}
                   </Button>
                 </div>
               )}
             </div>
 
-            {/* Name + tier */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
               {editing ? (
                 <Input
                   value={draft.username}
                   onChange={(e) => setDraft({ ...draft, username: e.target.value })}
-                  className="font-display text-xl bg-muted/50 border-border/50 max-w-[200px]"
+                  className="font-display text-xl bg-muted/50 border-border/50 max-w-[220px]"
+                  minLength={3}
+                  maxLength={30}
                 />
               ) : (
                 <h1 className="font-display text-2xl">{profile.username || "Wanderer"}</h1>
@@ -203,10 +331,8 @@ export default function ProfilePage() {
                 <TierBanner highestLevel={highestLevel} username={profile.username} size="sm" />
               )}
             </div>
-
             <p className="font-ui text-xs text-muted-foreground mb-3">Member since {memberSince}</p>
 
-            {/* Stats row */}
             <div className="flex gap-5 flex-wrap">
               {[
                 { label: "Posts", value: postCount.toString() },
@@ -233,9 +359,12 @@ export default function ProfilePage() {
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`flex-1 py-2 px-3 rounded-lg font-ui text-xs transition-all duration-200 ${
-                activeTab === tab.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                activeTab === tab.id
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {tab.label}
@@ -246,9 +375,10 @@ export default function ProfilePage() {
         {/* OVERVIEW TAB */}
         {activeTab === "overview" && (
           <div className="space-y-6">
-            {/* Bio */}
             <div className="glass rounded-2xl p-6">
-              <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-3 block">About</Label>
+              <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-3 block">
+                About
+              </Label>
               {editing ? (
                 <Textarea
                   value={draft.bio}
@@ -264,19 +394,23 @@ export default function ProfilePage() {
               )}
             </div>
 
-            {/* Interests */}
             <div className="glass rounded-2xl p-6">
-              <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-4 block">Interests</Label>
+              <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-4 block">
+                Interests
+              </Label>
               <div className="flex flex-wrap gap-2">
                 {ALL_INTERESTS.map((interest) => {
                   const active = (editing ? draft : profile).interests.includes(interest.id);
                   return (
                     <button
                       key={interest.id}
+                      type="button"
                       onClick={() => editing && toggleInterest(interest.id)}
                       disabled={!editing}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-ui text-xs transition-all duration-200 ${
-                        active ? "bg-primary/20 text-primary border border-primary/40" : "bg-secondary/50 text-muted-foreground border border-border/30"
+                        active
+                          ? "bg-primary/20 text-primary border border-primary/40"
+                          : "bg-secondary/50 text-muted-foreground border border-border/30"
                       } ${editing ? "cursor-pointer hover:opacity-80" : "cursor-default"}`}
                     >
                       <interest.icon className="w-3 h-3" />
@@ -287,10 +421,11 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Top skills preview */}
             {userSkills.length > 0 && (
               <div className="glass rounded-2xl p-6">
-                <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-4 block">Top Skills</Label>
+                <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-4 block">
+                  Top Skills
+                </Label>
                 <div className="flex flex-wrap gap-2">
                   {userSkills.slice(0, 4).map((skill) => {
                     const skillDef = SKILLS.find((s) => s.name === skill.skill_name);
@@ -316,14 +451,16 @@ export default function ProfilePage() {
         {/* SKILLS TAB */}
         {activeTab === "skills" && (
           <div className="space-y-4">
-            {/* Add skill */}
             {addingSkill ? (
               <div className="glass rounded-2xl p-5 border border-primary/20">
-                <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-3 block">Add New Skill</Label>
+                <Label className="font-ui text-xs uppercase tracking-widest text-muted-foreground mb-3 block">
+                  Add New Skill
+                </Label>
                 <div className="flex gap-2 flex-wrap mb-4">
                   {availableSkills.map((skill) => (
                     <button
                       key={skill.name}
+                      type="button"
                       onClick={() => setSelectedNewSkill(skill.name)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-ui text-xs transition-all duration-200 border ${
                         selectedNewSkill === skill.name
@@ -340,12 +477,15 @@ export default function ProfilePage() {
                   <Button variant="gothic" size="sm" onClick={addSkill}>
                     <Plus className="w-3 h-3 mr-1" /> Add Skill
                   </Button>
-                  <Button variant="gothic-ghost" size="sm" onClick={() => setAddingSkill(false)}>Cancel</Button>
+                  <Button variant="gothic-ghost" size="sm" onClick={() => setAddingSkill(false)}>
+                    Cancel
+                  </Button>
                 </div>
               </div>
             ) : (
               availableSkills.length > 0 && (
                 <button
+                  type="button"
                   onClick={() => setAddingSkill(true)}
                   className="w-full glass rounded-2xl p-4 flex items-center gap-3 hover:glow-border transition-all duration-300 border border-dashed border-border/40"
                 >
@@ -357,7 +497,6 @@ export default function ProfilePage() {
               )
             )}
 
-            {/* Skills list */}
             {userSkills.length === 0 ? (
               <div className="text-center py-16 text-muted-foreground">
                 <Trophy className="w-10 h-10 mx-auto mb-4 opacity-30 animate-float" />
@@ -367,38 +506,26 @@ export default function ProfilePage() {
               userSkills.map((skill) => {
                 const skillDef = SKILLS.find((s) => s.name === skill.skill_name);
                 if (!skillDef) return null;
-                const tier = getTierForLevel(skill.level);
                 return (
-                  <div key={skill.id} className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300">
-                    <div className="flex items-start justify-between gap-4 mb-3">
-                      <SkillBadge
-                        skillName={skillDef.label}
-                        skillIcon={skillDef.icon}
-                        skillColor={skillDef.color}
-                        level={skill.level}
-                        xp={skill.xp}
-                        size="md"
-                        showProgress
-                      />
-                      <div className="flex gap-1 flex-shrink-0">
-                        <Button
-                          variant="gothic-ghost"
-                          size="icon-sm"
-                          onClick={() => removeSkill(skill.id)}
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                    {/* Unlocked perks at this level */}
-                    <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-border/20">
-                      {tier.perks.slice(0, 2).map((perk) => (
-                        <span key={perk} className="font-ui text-[10px] px-2 py-0.5 rounded-full" style={{ backgroundColor: `${tier.color}15`, color: tier.color, border: `1px solid ${tier.color}30` }}>
-                          ✓ {perk}
-                        </span>
-                      ))}
-                    </div>
+                  <div key={skill.id} className="glass rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <SkillBadge
+                      skillName={skillDef.label}
+                      skillIcon={skillDef.icon}
+                      skillColor={skillDef.color}
+                      level={skill.level}
+                      xp={skill.xp}
+                      showProgress
+                      size="md"
+                    />
+                    <Button
+                      variant="gothic-ghost"
+                      size="icon-sm"
+                      onClick={() => removeSkill(skill.id)}
+                      aria-label={`Remove ${skillDef.label}`}
+                      className="text-muted-foreground hover:text-destructive shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 );
               })
@@ -409,37 +536,30 @@ export default function ProfilePage() {
         {/* PERKS TAB */}
         {activeTab === "perks" && (
           <div className="space-y-4">
-            <p className="font-body text-sm text-muted-foreground mb-2">
-              Level up your skills to unlock new perks and titles. Each tier has exclusive benefits.
-            </p>
             {TIERS.map((tier) => {
-              const isUnlocked = highestLevel >= tier.minLevel;
+              const unlocked = highestLevel >= tier.minLevel;
               return (
                 <div
                   key={tier.name}
-                  className={`glass rounded-2xl p-5 transition-all duration-300 ${isUnlocked ? "border border-primary/10" : "opacity-50"}`}
-                  style={isUnlocked ? { borderColor: tier.color } : undefined}
+                  className={`glass rounded-2xl p-5 border ${
+                    unlocked ? "border-primary/30" : "border-border/30 opacity-65"
+                  }`}
                 >
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="w-8 shrink-0 font-display text-xl font-semibold" style={{ color: tier.color }}>{tier.numeral}</span>
-                    <div>
-                      <h3 className="font-display text-base font-semibold" style={{ color: tier.color }}>{tier.name}</h3>
-                      <p className="font-ui text-xs text-muted-foreground">Levels {tier.minLevel}–{tier.maxLevel}</p>
-                    </div>
-                    {isUnlocked && (
-                      <span className="ml-auto font-ui text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: `${tier.color}20`, color: tier.color }}>
-                        Unlocked ✓
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-display text-lg" style={{ color: tier.color }}>
+                        {tier.numeral}. {tier.name}
                       </span>
-                    )}
+                    </div>
+                    <span className="font-ui text-xs text-muted-foreground">
+                      Lv. {tier.minLevel}–{tier.maxLevel}
+                    </span>
                   </div>
-                  <div className="space-y-1.5">
+                  <ul className="space-y-1 font-body text-sm text-muted-foreground list-disc pl-5">
                     {tier.perks.map((perk) => (
-                      <div key={perk} className="flex items-center gap-2 font-ui text-xs text-muted-foreground">
-                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: tier.color }} />
-                        {perk}
-                      </div>
+                      <li key={perk}>{perk}</li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               );
             })}

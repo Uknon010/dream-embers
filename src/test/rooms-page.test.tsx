@@ -11,6 +11,7 @@ vi.mock("@/components/AppShell", () => ({
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
+  isSupabaseConfigured: true,
   supabase: { from: vi.fn() },
 }));
 

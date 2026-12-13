@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, ArrowLeft, Trophy, BookOpen, Moon, Music, Brain, Gamepad2, Coffee, Sparkles, UserPlus, UserCheck, Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import SkillBadge from "@/components/SkillBadge";
 import TierBanner from "@/components/TierBanner";
 import { SKILLS } from "@/lib/skillSystem";
@@ -11,8 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 
 type Profile = {
   username: string;
-  bio: string;
-  interests: string[];
+  bio: string | null;
+  interests: string[] | null;
   avatar_url: string | null;
   user_id: string;
 };
@@ -58,6 +58,12 @@ export default function PublicProfilePage() {
   }, [username]);
 
   const loadProfile = async () => {
+    if (!username || !isSupabaseConfigured) {
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
+    setNotFound(false);
     setLoading(true);
     const { data: profileData } = await supabase
       .from("profiles")

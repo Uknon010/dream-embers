@@ -18,6 +18,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
+  isSupabaseConfigured: true,
   supabase: {
     auth: {
       getSession: vi.fn(),

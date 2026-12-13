@@ -16,12 +16,12 @@ import PublicProfilePage from "./pages/PublicProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import BotPage from "./pages/BotPage";
 import DMPage from "./pages/DMPage";
+import LegalPage from "./pages/LegalPage";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
-// Redirect logged-in users away from auth pages
 function AuthRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -34,21 +34,67 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/index" element={<Navigate to="/" replace />} />
-      <Route path="/login" element={<AuthRoute><AuthPage mode="login" /></AuthRoute>} />
-      <Route path="/signup" element={<AuthRoute><AuthPage mode="signup" /></AuthRoute>} />
+      <Route path="/terms" element={<LegalPage doc="terms" />} />
+      <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+      <Route
+        path="/login"
+        element={
+          <AuthRoute>
+            <AuthPage mode="login" />
+          </AuthRoute>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <AuthRoute>
+            <AuthPage mode="signup" />
+          </AuthRoute>
+        }
+      />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-      {/* Protected routes */}
-      <Route path="/rooms" element={<ProtectedRoute><RoomsPage /></ProtectedRoute>} />
-      <Route path="/rooms/:roomId" element={<ProtectedRoute><ChatRoom /></ProtectedRoute>} />
-      <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
-      <Route path="/discover" element={<ProtectedRoute><DiscoverPage /></ProtectedRoute>} />
-      <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-      <Route path="/profile/:username" element={<ProtectedRoute><PublicProfilePage /></ProtectedRoute>} />
-      <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-      <Route path="/bot" element={<ProtectedRoute><BotPage /></ProtectedRoute>} />
-      <Route path="/messages" element={<ProtectedRoute><DMPage /></ProtectedRoute>} />
-      <Route path="/messages/:username" element={<ProtectedRoute><DMPage /></ProtectedRoute>} />
+      {/* Publicly browsable spaces (sign in required to post/reply) */}
+      <Route path="/rooms" element={<RoomsPage />} />
+      <Route path="/rooms/:roomId" element={<ChatRoom />} />
+      <Route path="/community" element={<CommunityPage />} />
+      <Route path="/discover" element={<DiscoverPage />} />
+      <Route path="/profile/:username" element={<PublicProfilePage />} />
+      <Route path="/bot" element={<BotPage />} />
+
+      {/* Personal account routes */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+            <NotificationsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/messages"
+        element={
+          <ProtectedRoute>
+            <DMPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/messages/:username"
+        element={
+          <ProtectedRoute>
+            <DMPage />
+          </ProtectedRoute>
+        }
+      />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

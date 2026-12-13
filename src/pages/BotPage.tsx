@@ -3,16 +3,17 @@ import { Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Send, Bot, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowRight, Send, Bot, RefreshCw, Sparkles, RotateCcw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 
 type Message = {
   id: number;
   role: "user" | "bot";
   content: string;
   time: string;
+  error?: boolean;
 };
 
 const SUGGESTED_PROMPTS = [
@@ -23,30 +24,52 @@ const SUGGESTED_PROMPTS = [
   "Who might need a reply today?",
 ];
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/aether-chat`;
+const CHAT_URL = "/api/aether-chat";
+const SUPABASE_CHAT_URL = import.meta.env.VITE_SUPABASE_URL
+  ? `${import.meta.env.VITE_SUPABASE_URL.replace(/\/$/, "")}/functions/v1/aether-chat`
+  : null;
+
+function formatNow() {
+  return new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+}
 
 export default function BotPage() {
   const { toast } = useToast();
-  const { profile } = useAuth();
-  const [unansweredPost, setUnansweredPost] = useState<{ id: string; content: string; username: string } | null>(null);
-  const [isLoadingUnansweredPost, setIsLoadingUnansweredPost] = useState(true);
+  const { profile, session } = useAuth();
+  const [unansweredPost, setUnansweredPost] = useState<{
+    id: string;
+    content: string;
+    username: string;
+  } | null>(null);
+  const [isLoadingUnansweredPost, setIsLoadingUnansweredPost] = useState(isSupabaseConfigured);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
       role: "bot",
-      content: "Hi, I'm Aether. I can help you find a room, shape a quick reply, or think something through. If you'd rather talk to a person, there's a conversation below that could use you.",
-      time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
+      content:
+        "Hi, I'm Aether. I can help you find a room, shape a quick reply, or think something through. Pull up a chair — what's keeping you awake?",
+      time: formatNow(),
     },
   ]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    let active = true;
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setIsLoadingUnansweredPost(false);
+      return;
+    }
+    let active = true;
     const loadUnansweredPost = async () => {
       const { data, error } = await supabase
         .from("posts")
@@ -55,70 +78,101 @@ export default function BotPage() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-
       if (!active) return;
       if (!error) setUnansweredPost(data);
       setIsLoadingUnansweredPost(false);
     };
-
     void loadUnansweredPost();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = async (text?: string) => {
+  const sendMessage = async (text?: string, isRetry = false) => {
     const content = (text ?? input).trim();
     if (!content || isStreaming) return;
 
-    const userMsg: Message = {
-      id: Date.now(),
-      role: "user",
-      content,
-      time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
-    };
-    setMessages((m) => [...m, userMsg]);
-    setInput("");
-    setIsStreaming(true);
+    setLastFailedPrompt(null);
 
-    // Build conversation history for AI
-    const history = messages.slice(-49).map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.content }));
-    history.push({ role: "user", content });
+    const historyBase = messages
+      .filter((m) => !m.error && m.content.trim().length > 0)
+      .slice(-49)
+      .map((m) => ({
+        role: m.role === "bot" ? ("assistant" as const) : ("user" as const),
+        content: m.content,
+      }));
+
+    if (!isRetry) {
+      const userMsg: Message = {
+        id: Date.now(),
+        role: "user",
+        content,
+        time: formatNow(),
+      };
+      setMessages((m) => [...m.filter((msg) => !msg.error), userMsg]);
+      setInput("");
+      historyBase.push({ role: "user", content });
+    } else {
+      setMessages((m) => m.filter((msg) => !msg.error));
+      const lastMsg = historyBase[historyBase.length - 1];
+      if (!lastMsg || lastMsg.role !== "user" || lastMsg.content !== content) {
+        historyBase.push({ role: "user", content });
+      }
+    }
+
+    setIsStreaming(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
-
     let assistantSoFar = "";
     const botId = Date.now() + 1;
-    const botTime = new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+    const botTime = formatNow();
 
     try {
-      const resp = await fetch(CHAT_URL, {
+      let resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: historyBase }),
         signal: controller.signal,
       });
 
+      // Fallback to Supabase Edge Function if hosted statically without /api/aether-chat
+      if ((resp.status === 404 || resp.status === 405) && isSupabaseConfigured && SUPABASE_CHAT_URL) {
+        const bearer = session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+        resp = await fetch(SUPABASE_CHAT_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+          },
+          body: JSON.stringify({ messages: historyBase }),
+          signal: controller.signal,
+        });
+      }
+
       if (!resp.ok || !resp.body) {
-        const errData = await resp.json().catch(() => ({ error: "AI unavailable" }));
-        if (resp.status === 429) {
-          toast({ title: "Rate limit reached", description: "Please wait a moment before trying again.", variant: "destructive" });
-        } else if (resp.status === 402) {
-          toast({ title: "AI credits exhausted", description: "Please add credits to continue using Aether.", variant: "destructive" });
-        } else {
-          toast({ title: "Aether is resting", description: errData.error || "Try again in a moment.", variant: "destructive" });
-        }
+        const errData = await resp.json().catch(() => ({ error: "Aether is temporarily unavailable." }));
+        const errMessage = errData.error || "Try again in a moment.";
+        toast({
+          title: resp.status === 429 ? "Rate limit reached" : "Aether couldn't respond",
+          description: errMessage,
+          variant: "destructive",
+        });
+        setLastFailedPrompt(content);
+        setMessages((m) => [
+          ...m,
+          { id: botId, role: "bot", content: errMessage, time: botTime, error: true },
+        ]);
         setIsStreaming(false);
         return;
       }
 
-      // Create placeholder bot message
       setMessages((m) => [...m, { id: botId, role: "bot", content: "", time: botTime }]);
 
       const reader = resp.body.getReader();
@@ -126,62 +180,83 @@ export default function BotPage() {
       let textBuffer = "";
       let streamDone = false;
 
+      const processLine = (rawLine: string) => {
+        const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+        if (!line || line.startsWith(":") || !line.startsWith("data: ")) return;
+        const jsonStr = line.slice(6).trim();
+        if (jsonStr === "[DONE]") {
+          streamDone = true;
+          return;
+        }
+        try {
+          const parsed = JSON.parse(jsonStr) as {
+            text?: string;
+            error?: string;
+            choices?: Array<{ delta?: { content?: string } }>;
+          };
+          if (parsed.error) {
+            setLastFailedPrompt(content);
+            setMessages((m) =>
+              m.map((msg) =>
+                msg.id === botId ? { ...msg, content: parsed.error || "Stream error", error: true } : msg,
+              ),
+            );
+            streamDone = true;
+            return;
+          }
+          const chunk = parsed.text ?? parsed.choices?.[0]?.delta?.content;
+          if (chunk) {
+            assistantSoFar += chunk;
+            setMessages((m) =>
+              m.map((msg) => (msg.id === botId ? { ...msg, content: assistantSoFar } : msg)),
+            );
+          }
+        } catch {
+          // Ignore malformed partial SSE frame
+        }
+      };
+
       while (!streamDone) {
         const { done, value } = await reader.read();
         if (done) break;
         textBuffer += decoder.decode(value, { stream: true });
-
         let newlineIndex: number;
         while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
+          const line = textBuffer.slice(0, newlineIndex);
           textBuffer = textBuffer.slice(newlineIndex + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") { streamDone = true; break; }
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const chunk = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (chunk) {
-              assistantSoFar += chunk;
-              setMessages((m) =>
-                m.map((msg) => msg.id === botId ? { ...msg, content: assistantSoFar } : msg)
-              );
-            }
-          } catch {
-            textBuffer = line + "\n" + textBuffer;
-            break;
-          }
+          processLine(line);
+          if (streamDone) break;
         }
       }
 
-      // Final flush
       if (textBuffer.trim()) {
         for (const raw of textBuffer.split("\n")) {
-          if (!raw || !raw.startsWith("data: ")) continue;
-          const jsonStr = raw.slice(6).trim();
-          if (jsonStr === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const chunk = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (chunk) {
-              assistantSoFar += chunk;
-              setMessages((m) =>
-                m.map((msg) => msg.id === botId ? { ...msg, content: assistantSoFar } : msg)
-              );
-            }
-          } catch { /* ignore */ }
+          processLine(raw);
         }
+      }
+
+      if (!assistantSoFar) {
+        setLastFailedPrompt(content);
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === botId && !msg.error
+              ? { ...msg, content: "No response came back. Tap retry to try again.", error: true }
+              : msg,
+          ),
+        );
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== "AbortError") {
-        toast({ title: "Connection lost", description: "Could not reach Aether. Try again.", variant: "destructive" });
-        setMessages((m) => m.filter((msg) => msg.id !== botId || msg.content));
+        const msg = "Could not reach Aether. Check your connection and try again.";
+        toast({ title: "Connection lost", description: msg, variant: "destructive" });
+        setLastFailedPrompt(content);
+        setMessages((m) => [
+          ...m.filter((item) => item.id !== botId),
+          { id: botId, role: "bot", content: msg, time: botTime, error: true },
+        ]);
       }
     } finally {
       setIsStreaming(false);
-      // Re-focus input after response
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   };
@@ -189,37 +264,42 @@ export default function BotPage() {
   const clearChat = () => {
     abortRef.current?.abort();
     setIsStreaming(false);
-    setMessages([{
-      id: 0,
-      role: "bot",
-      content: "Chat cleared. We can start fresh, or find a conversation waiting below.",
-      time: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }),
-    }]);
+    setLastFailedPrompt(null);
+    setMessages([
+      {
+        id: Date.now(),
+        role: "bot",
+        content: "Chat cleared. We can start fresh whenever you're ready.",
+        time: formatNow(),
+      },
+    ]);
   };
 
   const displayName = profile?.username ?? "You";
 
   return (
     <AppShell noPadding>
-      <div className="flex flex-col flex-1 min-h-0">
+      <div className="flex flex-col flex-1 min-h-0 max-w-3xl mx-auto w-full">
         {/* Header */}
-        <div className="glass border-b border-border/30 px-4 py-3 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center flex-shrink-0">
-            <Bot className="w-5 h-5 text-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="font-display text-sm font-medium">Aether AI</h2>
-            <p className="font-ui text-xs text-muted-foreground flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block" />
-              Powered by Gemini — Always awake
-            </p>
+        <div className="glass border-b border-border/30 px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center">
+              <Bot className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-medium">Aether</h2>
+              <p className="font-ui text-xs text-muted-foreground flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                Powered by Gemini — Always awake
+              </p>
+            </div>
           </div>
           <Button
             variant="gothic-ghost"
             size="icon-sm"
             onClick={clearChat}
             title="Clear chat"
-            disabled={isStreaming}
+            aria-label="Clear chat"
           >
             <RefreshCw className={`w-4 h-4 ${isStreaming ? "animate-spin opacity-50" : ""}`} />
           </Button>
@@ -227,38 +307,40 @@ export default function BotPage() {
 
         {/* Suggested prompts */}
         <div className="px-4 py-2.5 border-b border-border/20 flex gap-2 overflow-x-auto scrollbar-gothic">
-          {SUGGESTED_PROMPTS.map((p) => (
+          {SUGGESTED_PROMPTS.map((prompt) => (
             <button
-              key={p}
-              onClick={() => sendMessage(p)}
+              key={prompt}
+              type="button"
+              onClick={() => sendMessage(prompt)}
               disabled={isStreaming}
-              className="flex-shrink-0 font-ui text-xs px-3 py-1.5 rounded-full glass text-muted-foreground hover:text-primary hover:border-primary/40 border border-border/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-shrink-0 px-3 py-1 rounded-full glass border border-border/40 hover:border-primary/40 font-ui text-xs text-muted-foreground hover:text-foreground transition-all duration-200 disabled:opacity-50"
             >
-              {p}
+              {prompt}
             </button>
           ))}
         </div>
 
-        {/* A bridge from Aether to a real conversation */}
-        {!isLoadingUnansweredPost && (
-          <div className="flex items-center gap-3 border-b border-border/30 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-ui text-xs font-medium text-primary">Find someone to reply to</p>
-              {unansweredPost ? (
-                <p className="mt-1 break-words font-body text-sm leading-5 text-muted-foreground">
-                  <span className="text-foreground">{unansweredPost.username}:</span>{" "}
-                  {unansweredPost.content.length > 160
-                    ? `${unansweredPost.content.slice(0, 157).trimEnd()}…`
-                    : unansweredPost.content}
-                </p>
-              ) : (
-                <p className="mt-1 font-body text-sm leading-5 text-muted-foreground">
-                  No unanswered posts right now — the board is still worth a look.
-                </p>
-              )}
+        {/* Human conversation handoff banner */}
+        {!isLoadingUnansweredPost && isSupabaseConfigured && (
+          <div className="mx-4 mt-4 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-ui text-[11px] uppercase tracking-wider text-primary">
+                {unansweredPost ? `Waiting for a reply from ${unansweredPost.username}` : "Human conversations"}
+              </p>
+              <p className="font-body text-sm text-foreground/90 truncate">
+                {unansweredPost
+                  ? unansweredPost.content
+                  : "Join a live conversation on the community board."}
+              </p>
             </div>
-            <Button asChild variant="gothic-outline" size="sm" className="shrink-0">
-              <Link to={unansweredPost ? `/community?post=${encodeURIComponent(unansweredPost.id)}` : "/community"}>
+            <Button asChild variant="gothic-outline" size="sm" className="shrink-0 self-start sm:self-center">
+              <Link
+                to={
+                  unansweredPost
+                    ? `/community?post=${encodeURIComponent(unansweredPost.id)}`
+                    : "/community"
+                }
+              >
                 {unansweredPost ? "Reply" : "Visit board"}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
@@ -288,24 +370,50 @@ export default function BotPage() {
                   </span>
                 )}
               </div>
-              <div className={`max-w-[78%] flex flex-col gap-1 ${msg.role === "user" ? "items-end" : "items-start"}`}>
+              <div
+                className={`max-w-[78%] flex flex-col gap-1 ${
+                  msg.role === "user" ? "items-end" : "items-start"
+                }`}
+              >
                 <div
                   className={`px-4 py-2.5 rounded-2xl font-body text-sm leading-relaxed whitespace-pre-wrap ${
-                    msg.role === "user"
-                      ? "bg-primary/20 border border-primary/20 rounded-tr-sm"
-                      : "glass border border-border/30 rounded-tl-sm"
+                    msg.error
+                      ? "bg-destructive/10 border border-destructive/30 text-destructive rounded-tl-sm"
+                      : msg.role === "user"
+                        ? "bg-primary/20 border border-primary/20 rounded-tr-sm"
+                        : "glass border border-border/30 rounded-tl-sm"
                   }`}
                 >
-                  {msg.content || (
-                    <div className="flex gap-1 items-center h-4">
-                      {[0, 1, 2].map((i) => (
-                        <div
-                          key={i}
-                          className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce"
-                          style={{ animationDelay: `${i * 0.15}s` }}
-                        />
-                      ))}
+                  {msg.error ? (
+                    <div className="flex flex-col gap-2">
+                      <span className="flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{msg.content}</span>
+                      </span>
+                      {lastFailedPrompt && (
+                        <Button
+                          variant="gothic-outline"
+                          size="sm"
+                          onClick={() => sendMessage(lastFailedPrompt, true)}
+                          className="self-start h-7 text-xs"
+                        >
+                          <RotateCcw className="w-3 h-3 mr-1" />
+                          Retry
+                        </Button>
+                      )}
                     </div>
+                  ) : (
+                    msg.content || (
+                      <div className="flex gap-1 items-center h-4">
+                        {[0, 1, 2].map((i) => (
+                          <div
+                            key={i}
+                            className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce"
+                            style={{ animationDelay: `${i * 0.15}s` }}
+                          />
+                        ))}
+                      </div>
+                    )
                   )}
                 </div>
                 <span className="font-ui text-xs text-muted-foreground/50 px-1">{msg.time}</span>
@@ -339,6 +447,7 @@ export default function BotPage() {
               disabled={!input.trim() || isStreaming}
               className="h-9 w-9 flex-shrink-0"
               title="Send message"
+              aria-label="Send message"
             >
               {isStreaming ? (
                 <div className="w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />

@@ -1,53 +1,46 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
-import {
-  ArrowRight,
-  Brain,
-  Clapperboard,
-  Coffee,
-  Clock,
-  Cpu,
-  Flame,
-  Gamepad2,
-  Globe,
-  Moon,
-  Music2,
-  Plus,
-  Search,
-  Sunset,
-} from "lucide-react";
-
-const ROOMS = [
-  { id: "philosophy", name: "Philosophy", description: "Questions, ideas, and thoughtful disagreement without the debate-club atmosphere.", icon: Brain },
-  { id: "night-music", name: "Night Music", description: "Share what you're listening to, trade recommendations, and talk about the records you keep replaying.", icon: Music2 },
-  { id: "anime", name: "Anime & Manga", description: "Seasonal shows, enduring classics, manga picks, and spoiler-friendly discussions.", icon: Clapperboard },
-  { id: "late-night", name: "Late Night Thoughts", description: "The unfinished thoughts, small worries, and unexpected ideas that surface after dark.", icon: Moon },
-  { id: "gaming", name: "Gaming Sanctum", description: "Co-op plans, strategy, RPGs, and indie finds across every platform.", icon: Gamepad2 },
-  { id: "tech", name: "Deep Tech", description: "Programming, new tools, AI, and careful conversations about where technology is heading.", icon: Cpu },
-  { id: "coffee", name: "Slow Mornings", description: "Coffee, tea, breakfast, and the small routines that make a morning feel manageable.", icon: Coffee },
-  { id: "trending", name: "Trending Topics", description: "A general room for current events and the subjects people want to talk through together.", icon: Flame },
-  { id: "after-hours", name: "After Hours", description: "Unwind after school or work: small wins, low energy, and nothing that needs a deep take.", icon: Sunset },
-];
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { getAllRooms, saveCustomRoom, slugifyRoomName, type RoomDefinition } from "@/lib/rooms";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowRight, Bot, Clock, Globe, Plus, Search, X } from "lucide-react";
 
 const INTERESTS = ["All", "Philosophy", "Music", "Anime", "Gaming", "Tech", "Lifestyle"];
 
 export default function RoomsPage() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [rooms, setRooms] = useState<RoomDefinition[]>(() => getAllRooms());
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [lastReplyByRoom, setLastReplyByRoom] = useState<Record<string, string | null>>({});
-  const [activityState, setActivityState] = useState<"loading" | "ready" | "error">("loading");
+  const [activityState, setActivityState] = useState<"loading" | "ready" | "error">(
+    isSupabaseConfigured ? "loading" : "ready",
+  );
+
+  // Create room modal state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [roomName, setRoomName] = useState("");
+  const [roomDesc, setRoomDesc] = useState("");
+  const [roomCategory, setRoomCategory] = useState("Lifestyle");
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setActivityState("ready");
+      return;
+    }
+
     let active = true;
 
     const loadRoomActivity = async () => {
       try {
         const activity = await Promise.all(
-          ROOMS.map(async (room) => {
+          rooms.map(async (room) => {
             const { data, error } = await supabase
               .from("messages")
               .select("created_at")
@@ -55,18 +48,20 @@ export default function RoomsPage() {
               .order("created_at", { ascending: false })
               .limit(1)
               .maybeSingle();
-
             return { roomId: room.id, createdAt: data?.created_at ?? null, failed: Boolean(error) };
           }),
         );
 
         if (!active) return;
+
         if (activity.some((item) => item.failed)) {
           setActivityState("error");
           return;
         }
 
-        setLastReplyByRoom(Object.fromEntries(activity.map(({ roomId, createdAt }) => [roomId, createdAt])));
+        setLastReplyByRoom(
+          Object.fromEntries(activity.map(({ roomId, createdAt }) => [roomId, createdAt])),
+        );
         setActivityState("ready");
       } catch {
         if (active) setActivityState("error");
@@ -74,8 +69,10 @@ export default function RoomsPage() {
     };
 
     void loadRoomActivity();
-    return () => { active = false; };
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [rooms]);
 
   const activityLabel = (roomId: string) => {
     if (activityState === "loading") return "Checking activity…";
@@ -91,37 +88,78 @@ export default function RoomsPage() {
     return `Last reply ${Math.floor(elapsed / 86_400_000)}d ago`;
   };
 
-  const filtered = ROOMS.filter((room) => {
+  const handleCreateRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = roomName.trim();
+    const slug = slugifyRoomName(trimmed);
+    if (trimmed.length < 3 || !slug) {
+      toast({
+        title: "Room name too short",
+        description: "Please pick a room name with at least 3 characters.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const created = saveCustomRoom(trimmed, roomDesc, roomCategory);
+    setRooms(getAllRooms());
+    setCreateOpen(false);
+    setRoomName("");
+    setRoomDesc("");
+    toast({ title: `Room "${created.name}" opened` });
+    navigate(`/rooms/${created.id}`);
+  };
+
+  const filtered = rooms.filter((room) => {
     const query = search.trim().toLowerCase();
-    const matchesSearch = room.name.toLowerCase().includes(query) || room.description.toLowerCase().includes(query);
-    const matchesFilter = activeFilter === "All"
-      || room.name.toLowerCase().includes(activeFilter.toLowerCase())
-      || room.description.toLowerCase().includes(activeFilter.toLowerCase())
-      || (activeFilter === "Lifestyle" && (room.id === "coffee" || room.id === "after-hours"));
+    const matchesSearch =
+      room.name.toLowerCase().includes(query) || room.description.toLowerCase().includes(query);
+    const matchesFilter =
+      activeFilter === "All" ||
+      room.category.toLowerCase() === activeFilter.toLowerCase() ||
+      room.name.toLowerCase().includes(activeFilter.toLowerCase()) ||
+      room.description.toLowerCase().includes(activeFilter.toLowerCase());
     return matchesSearch && matchesFilter;
   });
 
-  const spotlightRooms = activityState === "ready"
-    ? ROOMS
-      .map((room) => ({ room, lastReply: lastReplyByRoom[room.id] ?? null }))
-      .filter((item) => Boolean(item.lastReply))
-      .sort((a, b) => new Date(b.lastReply as string).getTime() - new Date(a.lastReply as string).getTime())
-      .slice(0, 3)
-    : [];
+  const spotlightRooms =
+    activityState === "ready"
+      ? rooms
+          .map((room) => ({ room, lastReply: lastReplyByRoom[room.id] ?? null }))
+          .filter((item) => Boolean(item.lastReply))
+          .sort(
+            (a, b) =>
+              new Date(b.lastReply as string).getTime() - new Date(a.lastReply as string).getTime(),
+          )
+          .slice(0, 3)
+      : [];
 
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-        <div className="mb-8 max-w-2xl">
-          <p className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Conversations by topic</p>
-          <h1 className="font-display text-4xl leading-tight sm:text-5xl">Find a room.</h1>
-          <p className="mt-3 font-body text-base text-muted-foreground">
-            Browse a subject, read the thread, and join in when you&apos;re ready. Every room is open to everyone.
-          </p>
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+              Conversations by topic
+            </p>
+            <h1 className="font-display text-4xl leading-tight sm:text-5xl">Find a room.</h1>
+            <p className="mt-3 font-body text-base text-muted-foreground">
+              Browse a subject, read the thread, and join in when you&apos;re ready. Every room is open to everyone.
+            </p>
+          </div>
+          <Button asChild variant="gothic-outline" size="sm" className="self-start sm:self-end shrink-0">
+            <Link to="/bot">
+              <Bot className="h-4 w-4 text-primary" aria-hidden="true" />
+              Ask Aether AI
+            </Link>
+          </Button>
         </div>
 
         <div className="relative mb-5">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             type="search"
             aria-label="Search rooms"
@@ -152,16 +190,21 @@ export default function RoomsPage() {
 
         {spotlightRooms.length > 0 && (
           <section className="mb-8" aria-label="Recently active rooms">
-            <h2 className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">Lately active</h2>
+            <h2 className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+              Lately active
+            </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {spotlightRooms.map(({ room, lastReply }) => (
+              {spotlightRooms.map(({ room }) => (
                 <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
                   <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-colors group-hover:border-primary/55 group-hover:bg-secondary/35">
                     <div className="flex items-center gap-2.5">
                       <room.icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
                       <h3 className="min-w-0 truncate font-ui text-sm font-medium">{room.name}</h3>
                     </div>
-                    <p className="mt-2 flex items-center gap-1.5 font-ui text-xs text-muted-foreground" aria-label={`${room.name} activity`}>
+                    <p
+                      className="mt-2 flex items-center gap-1.5 font-ui text-xs text-muted-foreground"
+                      aria-label={`${room.name} activity`}
+                    >
                       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                       {activityLabel(room.id)}
                     </p>
@@ -185,7 +228,10 @@ export default function RoomsPage() {
                     <p className="mt-2 font-body text-sm leading-6 text-muted-foreground">
                       {room.description}
                     </p>
-                    <p className="mt-3 flex items-center gap-1.5 font-ui text-xs text-muted-foreground" aria-label={`${room.name} activity`}>
+                    <p
+                      className="mt-3 flex items-center gap-1.5 font-ui text-xs text-muted-foreground"
+                      aria-label={`${room.name} activity`}
+                    >
                       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                       {activityLabel(room.id)}
                     </p>
@@ -194,11 +240,14 @@ export default function RoomsPage() {
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4 font-ui text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-                    Public room
+                    {room.isCustom ? "Custom room" : "Public room"}
                   </span>
                   <span className="flex items-center gap-1.5 text-foreground/75 transition-colors group-hover:text-primary">
                     Enter room
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                   </span>
                 </div>
               </article>
@@ -212,7 +261,10 @@ export default function RoomsPage() {
             <p className="font-body">No rooms match that search.</p>
             <button
               type="button"
-              onClick={() => { setSearch(""); setActiveFilter("All"); }}
+              onClick={() => {
+                setSearch("");
+                setActiveFilter("All");
+              }}
               className="mt-4 font-ui text-xs text-primary underline-offset-4 hover:underline"
             >
               Clear search and filters
@@ -225,12 +277,96 @@ export default function RoomsPage() {
           <p className="mx-auto mt-2 max-w-md font-body text-sm text-muted-foreground">
             Start a room for the conversation you would like to have.
           </p>
-          <Button variant="gothic-outline" className="mt-5">
+          <Button variant="gothic-outline" className="mt-5" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Create a room
           </Button>
         </div>
       </div>
+
+      {/* Create Room Modal */}
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setCreateOpen(false)}
+        >
+          <div className="absolute inset-0 bg-background/85" onClick={() => setCreateOpen(false)} />
+          <div className="relative glass rounded-2xl p-6 w-full max-w-md shadow-elevated animate-fade-in">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <h2 className="font-display text-2xl mb-1">Start a room</h2>
+            <p className="font-body text-sm text-muted-foreground mb-5">
+              Give your room a clear subject so night owls know what to expect.
+            </p>
+            <form onSubmit={handleCreateRoom} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="room-name" className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
+                  Room Name
+                </Label>
+                <Input
+                  id="room-name"
+                  value={roomName}
+                  onChange={(e) => setRoomName(e.target.value)}
+                  placeholder="e.g., Midnight Poetry or Indie Film Club"
+                  maxLength={50}
+                  required
+                  autoFocus
+                  className="bg-muted/50 border-border/50 font-ui"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="room-desc" className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
+                  Topic Description
+                </Label>
+                <Textarea
+                  id="room-desc"
+                  value={roomDesc}
+                  onChange={(e) => setRoomDesc(e.target.value)}
+                  placeholder="What kind of conversation belongs here?"
+                  rows={3}
+                  maxLength={200}
+                  className="bg-muted/50 border-border/50 font-body resize-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
+                  Category
+                </Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {INTERESTS.filter((i) => i !== "All").map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setRoomCategory(cat)}
+                      className={`px-3 py-1 rounded-md border font-ui text-xs transition-colors ${
+                        roomCategory === cat
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="gothic-ghost" size="sm" onClick={() => setCreateOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="gothic" size="sm" disabled={roomName.trim().length < 3}>
+                  Open Room
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

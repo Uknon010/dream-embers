@@ -15,21 +15,25 @@ import {
 
 const ROOMS = [
   {
+    id: "philosophy",
     name: "Philosophy",
     description: "A good question, a different perspective, and no rush to reach a conclusion.",
     icon: Brain,
   },
   {
+    id: "night-music",
     name: "Night Music",
     description: "What you're listening to, how you found it, and why it stayed with you.",
     icon: Music2,
   },
   {
+    id: "gaming",
     name: "Gaming Sanctum",
     description: "Co-op plans, indie recommendations, and the boss fight that took all evening.",
     icon: Gamepad2,
   },
   {
+    id: "coffee",
     name: "Slow Mornings",
     description: "Coffee, breakfast, small routines, and an easier start to the day.",
     icon: Coffee,
@@ -86,7 +90,8 @@ export default function Landing() {
           </Link>
 
           <div className="hidden items-center gap-7 font-ui text-sm text-muted-foreground md:flex">
-            <a href="#rooms" className="transition-colors hover:text-foreground">Rooms</a>
+            <Link to="/rooms" className="transition-colors hover:text-foreground">Rooms</Link>
+            <Link to="/bot" className="transition-colors hover:text-foreground">Aether AI</Link>
             <a href="#how-it-works" className="transition-colors hover:text-foreground">How it works</a>
           </div>
 
@@ -121,13 +126,13 @@ export default function Landing() {
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <Button asChild variant="gothic" size="lg" className="w-full sm:w-auto">
-                  <Link to="/signup">
+                  <Link to="/rooms">
                     Find a room
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Button>
                 <Button asChild variant="gothic-outline" size="lg" className="w-full sm:w-auto">
-                  <a href="#how-it-works">See how it works</a>
+                  <Link to="/bot">Talk to Aether AI</Link>
                 </Button>
               </div>
 
@@ -226,7 +231,7 @@ export default function Landing() {
               {ROOMS.map((room) => (
                 <Link
                   key={room.name}
-                  to="/signup"
+                  to={`/rooms/${room.id}`}
                   className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-5 transition-colors hover:bg-card/60 sm:gap-5 sm:px-3"
                 >
                   <room.icon className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden="true" />
@@ -281,7 +286,11 @@ export default function Landing() {
             <Flame className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} aria-hidden="true" />
             <span className="font-display text-lg">Vesper</span>
           </div>
-          <p className="font-ui text-xs">© 2026 Vesper. Built for unhurried conversation.</p>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
+            <p className="font-ui text-xs">© 2026 Vesper. Built for unhurried conversation.</p>
+          </div>
         </div>
       </footer>
     </div>

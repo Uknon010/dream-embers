@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Bell, MessageCircle, Heart, Users, Sparkles, CheckCheck, Moon, Trash2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
@@ -11,7 +11,7 @@ type Notification = {
   type: string;
   title: string;
   body: string | null;
-  read: boolean;
+  read: boolean | null;
   created_at: string;
 };
 
@@ -55,18 +55,22 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user) {
-      loadNotifications();
-      const channel = supabase
-        .channel("notifications-realtime")
-        .on("postgres_changes", {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${user.id}`,
-        }, (payload) => {
-          setNotifications((prev) => [payload.new as Notification, ...prev]);
-        })
+    if (!user || !isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+    void loadNotifications();
+    const channel = supabase
+      .channel(`notifications-realtime:${user.id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: `user_id=eq.${user.id}`,
+      }, (payload) => {
+        const incoming = payload.new as Notification;
+        setNotifications((prev) => (prev.some((n) => n.id === incoming.id) ? prev : [incoming, ...prev]));
+      })
         .on("postgres_changes", {
           event: "UPDATE",
           schema: "public",
@@ -77,9 +81,8 @@ export default function NotificationsPage() {
             prev.map((n) => n.id === payload.new.id ? { ...n, ...payload.new } as Notification : n)
           );
         })
-        .subscribe();
-      return () => { supabase.removeChannel(channel); };
-    }
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
   }, [user]);
 
   const loadNotifications = async () => {

@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, ArrowLeft, MessageCircle, Moon } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, Send, MessageCircle, Moon, Ban, Flag } from "lucide-react";
+import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { blockUserId, getBlockedUserIds, submitSafetyReport } from "@/lib/safety";
 
 type DM = {
   id: string;
@@ -14,7 +15,7 @@ type DM = {
   receiver_id: string;
   sender_username: string;
   content: string;
-  read: boolean;
+  read: boolean | null;
   created_at: string;
 };
 
@@ -28,7 +29,7 @@ type Conversation = {
 
 const colorForUser = (userId: string) => {
   const colors = ["#b37a6d", "#81947f", "#a49478", "#91867a", "#7f9096", "#b08a76", "#d4845a", "#9b8868"];
-  const idx = userId.charCodeAt(0) % colors.length;
+  const idx = (userId.charCodeAt(0) || 0) % colors.length;
   return colors[idx];
 };
 
@@ -42,18 +43,69 @@ const timeAgo = (dateStr: string) => {
   return `${Math.floor(hrs / 24)}d`;
 };
 
-// --- DM Conversation View ---
 function DMConversation({ username }: { username: string }) {
   const { user, profile } = useAuth();
   const { toast } = useToast();
   const [messages, setMessages] = useState<DM[]>([]);
   const [otherUser, setOtherUser] = useState<{ id: string; username: string } | null>(null);
+  const [userNotFound, setUserNotFound] = useState(false);
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadConversation();
+    if (!user || !isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    const loadConversation = async () => {
+      setLoading(true);
+      setUserNotFound(false);
+
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("user_id, username")
+        .eq("username", username)
+        .maybeSingle();
+
+      if (!active) return;
+      if (!profileData) {
+        setOtherUser(null);
+        setUserNotFound(true);
+        setLoading(false);
+        return;
+      }
+
+      setOtherUser({ id: profileData.user_id, username: profileData.username });
+
+      const { data } = await supabase
+        .from("direct_messages")
+        .select("*")
+        .or(
+          `and(sender_id.eq.${user.id},receiver_id.eq.${profileData.user_id}),and(sender_id.eq.${profileData.user_id},receiver_id.eq.${user.id})`,
+        )
+        .order("created_at", { ascending: true })
+        .limit(100);
+
+      if (!active) return;
+      if (data) {
+        setMessages(data);
+        const unread = data.filter((m) => m.receiver_id === user.id && !m.read).map((m) => m.id);
+        if (unread.length) {
+          await supabase.from("direct_messages").update({ read: true }).in("id", unread);
+        }
+      }
+      setLoading(false);
+    };
+
+    void loadConversation();
+    return () => {
+      active = false;
+    };
   }, [username, user]);
 
   useEffect(() => {
@@ -61,124 +113,132 @@ function DMConversation({ username }: { username: string }) {
   }, [messages]);
 
   useEffect(() => {
-    if (!user || !otherUser) return;
+    if (!user || !otherUser || !isSupabaseConfigured) return;
     const channel = supabase
       .channel(`dm:${[user.id, otherUser.id].sort().join("-")}`)
-      .on("postgres_changes", {
-        event: "INSERT",
-        schema: "public",
-        table: "direct_messages",
-      }, (payload) => {
-        const msg = payload.new as DM;
-        const isRelevant =
-          (msg.sender_id === user.id && msg.receiver_id === otherUser.id) ||
-          (msg.sender_id === otherUser.id && msg.receiver_id === user.id);
-        if (isRelevant) {
-          setMessages((prev) => [...prev, msg]);
-          if (msg.receiver_id === user.id) {
-            supabase.from("direct_messages").update({ read: true }).eq("id", msg.id);
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "direct_messages",
+          filter: `receiver_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const msg = payload.new as DM;
+          if (msg.sender_id === otherUser.id) {
+            setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+            void supabase.from("direct_messages").update({ read: true }).eq("id", msg.id);
           }
-        }
-      })
+        },
+      )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      void supabase.removeChannel(channel);
+    };
   }, [user, otherUser]);
 
-  const loadConversation = async () => {
-    if (!user) return;
-    setLoading(true);
-
-    const { data: profileData } = await supabase
-      .from("profiles")
-      .select("user_id, username")
-      .eq("username", username)
-      .maybeSingle();
-
-    if (!profileData) {
-      setLoading(false);
-      return;
-    }
-    setOtherUser({ id: profileData.user_id, username: profileData.username });
-
-    const { data } = await supabase
-      .from("direct_messages")
-      .select("*")
-      .or(
-        `and(sender_id.eq.${user.id},receiver_id.eq.${profileData.user_id}),and(sender_id.eq.${profileData.user_id},receiver_id.eq.${user.id})`
-      )
-      .order("created_at", { ascending: true })
-      .limit(100);
-
-    if (data) {
-      setMessages(data);
-      const unread = data.filter((m) => m.receiver_id === user.id && !m.read).map((m) => m.id);
-      if (unread.length) {
-        await supabase.from("direct_messages").update({ read: true }).in("id", unread);
-      }
-    }
-    setLoading(false);
-  };
-
   const sendMessage = async () => {
-    if (!input.trim() || !user || !otherUser) return;
+    if (!input.trim() || !user || !otherUser || sending) return;
+    setSending(true);
     const senderUsername = profile?.username ?? user.email?.split("@")[0] ?? "wanderer";
-    const { error } = await supabase.from("direct_messages").insert({
-      sender_id: user.id,
-      receiver_id: otherUser.id,
-      sender_username: senderUsername,
-      content: input.trim(),
-    });
+    const { data, error } = await supabase
+      .from("direct_messages")
+      .insert({
+        sender_id: user.id,
+        receiver_id: otherUser.id,
+        sender_username: senderUsername,
+        content: input.trim(),
+      })
+      .select()
+      .single();
+
     if (error) {
       toast({ title: "Failed to send", description: error.message, variant: "destructive" });
     } else {
+      if (data) {
+        setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
+      }
       setInput("");
     }
+    setSending(false);
   };
 
-  if (!user) {
+  if (!loading && userNotFound) {
     return (
-      <div className="flex-1 flex items-center justify-center text-muted-foreground">
-        <p className="font-body">Sign in to send messages.</p>
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-muted-foreground">
+        <Moon className="w-10 h-10 mb-4 opacity-30" />
+        <h2 className="font-display text-2xl text-foreground mb-2">Wanderer not found</h2>
+        <p className="font-body text-sm mb-5">We couldn&apos;t find a user named &ldquo;{username}&rdquo;.</p>
+        <Button asChild variant="gothic-outline" size="sm">
+          <Link to="/messages">Back to Messages</Link>
+        </Button>
       </div>
     );
   }
 
-  if (!loading && !otherUser) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4">
-        <Moon className="w-10 h-10 opacity-30" />
-        <p className="font-body">User not found.</p>
-        <Link to="/messages">
-          <Button variant="gothic-outline" size="sm">Back to Messages</Button>
-        </Link>
-      </div>
-    );
-  }
-
-  const otherColor = otherUser ? colorForUser(otherUser.id) : "#d4845a";
+  const isBlocked = otherUser ? blockedIds.has(otherUser.id) : false;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
+    <div className="flex flex-col flex-1 min-h-0 max-w-3xl mx-auto w-full">
       {/* Header */}
-      <div className="glass border-b border-border/30 px-4 py-3 flex items-center gap-3">
-        <Link to="/messages">
-          <Button variant="gothic-ghost" size="icon-sm">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-        </Link>
-        <div
-          className="w-9 h-9 rounded-full flex items-center justify-center font-display text-sm flex-shrink-0"
-          style={{ backgroundColor: `${otherColor}20`, color: otherColor, border: `1px solid ${otherColor}30` }}
-        >
-          {otherUser?.username[0].toUpperCase() ?? "?"}
+      <div className="glass border-b border-border/30 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link to="/messages" aria-label="Back to messages">
+            <Button variant="gothic-ghost" size="icon-sm">
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+          </Link>
+          <Link
+            to={`/profile/${encodeURIComponent(otherUser?.username ?? username)}`}
+            className="flex items-center gap-2.5 min-w-0 hover:opacity-90"
+          >
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs font-semibold shrink-0"
+              style={{
+                backgroundColor: `${colorForUser(otherUser?.id ?? username)}20`,
+                color: colorForUser(otherUser?.id ?? username),
+                border: `1px solid ${colorForUser(otherUser?.id ?? username)}30`,
+              }}
+            >
+              {(otherUser?.username ?? username)[0]?.toUpperCase() ?? "?"}
+            </div>
+            <span className="font-ui text-sm font-medium truncate">{otherUser?.username ?? username}</span>
+          </Link>
         </div>
-        <div className="flex-1">
-          <h2 className="font-display text-sm font-medium">{otherUser?.username ?? username}</h2>
-          <p className="font-ui text-xs text-muted-foreground">Direct message</p>
-        </div>
-        <Link to={`/profile/${otherUser?.username}`}>
-          <Button variant="gothic-ghost" size="sm" className="text-xs">View Profile</Button>
-        </Link>
+        {otherUser && (
+          <div className="flex items-center gap-1">
+            <Button
+              variant="gothic-ghost"
+              size="icon-sm"
+              title="Report conversation"
+              aria-label="Report conversation"
+              onClick={() => {
+                submitSafetyReport({
+                  targetType: "dm",
+                  targetId: otherUser.id,
+                  targetUsername: otherUser.username,
+                  reason: "Reported direct message conversation",
+                });
+                toast({ title: "Conversation reported" });
+              }}
+            >
+              <Flag className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+            </Button>
+            <Button
+              variant="gothic-ghost"
+              size="icon-sm"
+              title={`Block ${otherUser.username}`}
+              aria-label={`Block ${otherUser.username}`}
+              onClick={() => {
+                setBlockedIds(blockUserId(otherUser.id));
+                toast({ title: `Blocked ${otherUser.username}` });
+              }}
+            >
+              <Ban className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Messages */}
@@ -188,58 +248,72 @@ function DMConversation({ username }: { username: string }) {
             {[1, 2, 3].map((i) => (
               <div key={i} className={`flex gap-3 ${i % 2 === 0 ? "flex-row-reverse" : ""}`}>
                 <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
-                <div className="h-10 bg-muted rounded-2xl animate-pulse" style={{ width: `${40 + i * 20}%` }} />
+                <div className="h-10 bg-muted rounded-2xl animate-pulse" style={{ width: `${40 + i * 15}%` }} />
               </div>
             ))}
           </div>
         )}
-        {!loading && messages.length === 0 && (
+
+        {!loading && isBlocked && (
+          <div className="text-center py-12 text-muted-foreground">
+            <p className="font-body text-sm">You have blocked {otherUser?.username}.</p>
+          </div>
+        )}
+
+        {!loading && !isBlocked && messages.length === 0 && (
           <div className="text-center py-16 text-muted-foreground">
             <MessageCircle className="w-10 h-10 mx-auto mb-4 opacity-20" />
             <p className="font-body text-sm">Start a conversation with {otherUser?.username}.</p>
           </div>
         )}
-        {messages.map((msg) => {
-          const isMe = msg.sender_id === user?.id;
-          const color = colorForUser(msg.sender_id);
-          return (
-            <div key={msg.id} className={`flex gap-3 animate-fade-in ${isMe ? "flex-row-reverse" : ""}`}>
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs font-semibold"
-                style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
-              >
-                {msg.sender_username[0].toUpperCase()}
-              </div>
-              <div className={`max-w-[75%] flex flex-col gap-1 ${isMe ? "items-end" : "items-start"}`}>
+
+        {!isBlocked &&
+          messages.map((msg) => {
+            const isMe = msg.sender_id === user?.id;
+            const color = colorForUser(msg.sender_id);
+            return (
+              <div key={msg.id} className={`flex gap-3 animate-fade-in ${isMe ? "flex-row-reverse" : ""}`}>
                 <div
-                  className={`px-4 py-2.5 rounded-2xl font-body text-sm leading-relaxed ${
-                    isMe
-                      ? "bg-primary/20 border border-primary/20 rounded-tr-sm"
-                      : "glass border border-border/30 rounded-tl-sm"
-                  }`}
+                  className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs font-semibold"
+                  style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
                 >
-                  {msg.content}
+                  {(msg.sender_username[0] || "?").toUpperCase()}
                 </div>
-                <span className="font-ui text-xs text-muted-foreground/50 px-1">
-                  {new Date(msg.created_at).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
-                </span>
+                <div className={`max-w-[75%] flex flex-col gap-1 ${isMe ? "items-end" : "items-start"}`}>
+                  <div
+                    className={`px-4 py-2.5 rounded-2xl font-body text-sm leading-relaxed break-words ${
+                      isMe
+                        ? "bg-primary/20 border border-primary/20 rounded-tr-sm"
+                        : "glass border border-border/30 rounded-tl-sm"
+                    }`}
+                  >
+                    {msg.content}
+                  </div>
+                  <span className="font-ui text-xs text-muted-foreground/50 px-1">
+                    {new Date(msg.created_at).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
         <div ref={messagesEndRef} />
       </div>
 
       {/* Input */}
-      <div className="glass border-t border-border/30 px-4 py-3" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      <div
+        className="glass border-t border-border/30 px-4 py-3"
+        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      >
         <div className="flex gap-2 items-end">
           <div className="flex-1">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
-              placeholder={`Message ${otherUser?.username ?? username}...`}
-              disabled={!user}
+              placeholder={
+                isBlocked ? "User is blocked" : `Message ${otherUser?.username ?? username}...`
+              }
+              disabled={!user || !otherUser || isBlocked || sending}
               className="bg-muted/50 border-border/50 focus:border-primary/50 font-body"
             />
           </div>
@@ -247,8 +321,9 @@ function DMConversation({ username }: { username: string }) {
             variant="gothic"
             size="icon-sm"
             onClick={sendMessage}
-            disabled={!input.trim() || !user}
+            disabled={!input.trim() || !user || !otherUser || isBlocked || sending}
             className="h-9 w-9"
+            aria-label="Send message"
           >
             <Send className="w-4 h-4" />
           </Button>
@@ -258,67 +333,80 @@ function DMConversation({ username }: { username: string }) {
   );
 }
 
-// --- DM Inbox ---
 function DMInbox() {
   const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
+  const blockedIds = getBlockedUserIds();
 
   useEffect(() => {
-    if (user) loadConversations();
-  }, [user]);
+    if (!user || !isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
 
-  const loadConversations = async () => {
-    if (!user) return;
-    setLoading(true);
-    const { data } = await supabase
-      .from("direct_messages")
-      .select("*")
-      .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-      .order("created_at", { ascending: false })
-      .limit(200);
+    const loadConversations = async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from("direct_messages")
+        .select("*")
+        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        .order("created_at", { ascending: false })
+        .limit(200);
 
-    if (data) {
-      // Group by conversation partner
-      const convMap = new Map<string, Conversation>();
-      const partnerIdSet = new Set<string>();
-
-      for (const msg of data) {
-        const otherId = msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
-        partnerIdSet.add(otherId);
-        if (!convMap.has(otherId)) {
-          const unread = data.filter(
-            (m) => m.sender_id === otherId && m.receiver_id === user.id && !m.read
-          ).length;
-          convMap.set(otherId, {
-            otherUserId: otherId,
-            otherUsername: "...", // resolve below
-            lastMessage: msg.content,
-            lastTime: msg.created_at,
-            unread,
-          });
-        }
-      }
-
-      // Fetch usernames for all partners
-      const partnerIds = Array.from(partnerIdSet);
-      if (partnerIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("user_id, username")
-          .in("user_id", partnerIds);
-        if (profiles) {
-          for (const p of profiles) {
-            const conv = convMap.get(p.user_id);
-            if (conv) conv.otherUsername = p.username;
+      if (data) {
+        const convMap = new Map<string, Conversation>();
+        const partnerIdSet = new Set<string>();
+        for (const msg of data) {
+          const otherId = msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
+          if (blockedIds.has(otherId)) continue;
+          partnerIdSet.add(otherId);
+          if (!convMap.has(otherId)) {
+            const unread = data.filter(
+              (m) => m.sender_id === otherId && m.receiver_id === user.id && !m.read,
+            ).length;
+            convMap.set(otherId, {
+              otherUserId: otherId,
+              otherUsername: "...",
+              lastMessage: msg.content,
+              lastTime: msg.created_at,
+              unread,
+            });
           }
         }
+        const partnerIds = Array.from(partnerIdSet);
+        if (partnerIds.length > 0) {
+          const { data: profiles } = await supabase
+            .from("profiles")
+            .select("user_id, username")
+            .in("user_id", partnerIds);
+          if (profiles) {
+            for (const p of profiles) {
+              const conv = convMap.get(p.user_id);
+              if (conv) conv.otherUsername = p.username;
+            }
+          }
+        }
+        setConversations(Array.from(convMap.values()).filter((c) => c.otherUsername !== "..."));
       }
+      setLoading(false);
+    };
 
-      setConversations(Array.from(convMap.values()).filter((c) => c.otherUsername !== "..."));
-    }
-    setLoading(false);
-  };
+    void loadConversations();
+
+    const channel = supabase
+      .channel(`dm-inbox:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "direct_messages", filter: `receiver_id=eq.${user.id}` },
+        () => void loadConversations(),
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user]);
 
   return (
     <AppShell>
@@ -347,7 +435,9 @@ function DMInbox() {
             <MessageCircle className="w-10 h-10 mx-auto mb-4 opacity-20 animate-float" />
             <p className="font-body mb-4">No messages yet.</p>
             <Link to="/discover">
-              <Button variant="gothic-outline" size="sm">Find someone to talk to</Button>
+              <Button variant="gothic-outline" size="sm">
+                Find someone to talk to
+              </Button>
             </Link>
           </div>
         )}
@@ -356,7 +446,7 @@ function DMInbox() {
           {conversations.map((conv) => {
             const color = colorForUser(conv.otherUserId);
             return (
-              <Link key={conv.otherUserId} to={`/messages/${conv.otherUsername}`}>
+              <Link key={conv.otherUserId} to={`/messages/${encodeURIComponent(conv.otherUsername)}`}>
                 <div className="glass rounded-2xl p-4 hover:glow-border transition-all duration-200 flex gap-4 items-center cursor-pointer">
                   <div
                     className="w-12 h-12 rounded-full flex items-center justify-center font-display text-base flex-shrink-0"
@@ -386,10 +476,8 @@ function DMInbox() {
   );
 }
 
-// --- Main Export ---
 export default function DMPage() {
   const { username } = useParams<{ username?: string }>();
-
   if (username) {
     return (
       <AppShell noPadding>
@@ -397,6 +485,5 @@ export default function DMPage() {
       </AppShell>
     );
   }
-
   return <DMInbox />;
 }
