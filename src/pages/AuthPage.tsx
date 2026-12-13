@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Moon, Eye, EyeOff, Mail, Lock, User, AlertCircle, Sparkles, CheckCircle } from "lucide-react";
+import { Flame, Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, ArrowRight } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
@@ -91,32 +91,34 @@ export default function AuthPage({ mode }: AuthPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-10 relative">
       {showForgotPassword && <ForgotPasswordModal onClose={() => setShowForgotPassword(false)} />}
 
       <div className="w-full max-w-md relative animate-fade-in">
-        <div className="text-center mb-10">
-          <Link to="/" className="inline-flex items-center gap-2 mb-6">
-            <Moon className="w-6 h-6 text-primary" />
-            <span className="font-display text-2xl gradient-text">Vesper</span>
+        <div className="text-center mb-8">
+          <Link to="/" className="inline-flex items-center gap-2.5 mb-6 group" aria-label="Vesper home">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-180 group-hover:border-primary/60 group-hover:bg-primary/10">
+              <Flame className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+            </span>
+            <span translate="no" className="font-display text-2xl leading-none tracking-tight">Vesper</span>
           </Link>
-          <h1 className="font-display text-3xl font-semibold mb-2">
+          <h1 className="font-display text-3xl sm:text-4xl leading-tight mb-2">
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
-          <p className="font-body text-muted-foreground">
+          <p className="font-body text-sm sm:text-base text-muted-foreground">
             {mode === "login" ? "Pick up where you left off." : "Pull up a chair and join the conversation."}
           </p>
         </div>
 
-        <div className="glass rounded-2xl p-8 shadow-elevated">
+        <div className="surface-elevated rounded-lg p-6 sm:p-8">
           {!isSupabaseConfigured && (
-            <div className="mb-5 rounded-xl border border-primary/25 bg-primary/5 p-3.5 font-ui text-xs text-muted-foreground">
+            <div className="mb-5 rounded-md border border-primary/25 bg-primary/5 p-3.5 font-ui text-xs leading-relaxed text-muted-foreground">
               Supabase environment variables aren&apos;t set in this preview yet. You can still{" "}
-              <Link to="/rooms" className="text-primary underline">
+              <Link to="/rooms" className="text-primary underline underline-offset-4">
                 browse rooms
               </Link>{" "}
               or{" "}
-              <Link to="/bot" className="text-primary underline">
+              <Link to="/bot" className="text-primary underline underline-offset-4">
                 chat with Aether AI
               </Link>
               .
@@ -124,13 +126,13 @@ export default function AuthPage({ mode }: AuthPageProps) {
           )}
 
           {success && (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 mb-5">
-              <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <div role="status" aria-live="polite" className="flex items-start gap-3 p-4 rounded-md bg-secondary/70 border border-border mb-5">
+              <CheckCircle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-ui text-sm text-emerald-400 font-medium mb-1">Check your inbox</p>
-                <p className="font-body text-sm text-emerald-400/80">{success}</p>
-                <Link to="/login" className="font-ui text-xs text-emerald-400 underline mt-2 inline-block">
-                  Go to Sign In →
+                <p className="font-ui text-sm text-foreground font-medium mb-1">Check your inbox</p>
+                <p className="font-body text-sm text-muted-foreground">{success}</p>
+                <Link to="/login" className="font-ui text-xs text-primary underline underline-offset-4 mt-3 inline-block">
+                  Go to Sign in →
                 </Link>
               </div>
             </div>
@@ -172,69 +174,80 @@ export default function AuthPage({ mode }: AuthPageProps) {
 
               <div className="relative mb-5">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border/50" />
+                  <span className="w-full border-t border-border/75" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 font-ui text-muted-foreground">or continue with email</span>
+                <div className="relative flex justify-center text-[11px]">
+                  <span className="bg-card px-2.5 font-ui text-muted-foreground">or continue with email</span>
                 </div>
               </div>
 
               {error && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 mb-5 font-ui text-sm text-destructive">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <div role="alert" aria-live="polite" className="flex items-start gap-2.5 p-3.5 rounded-md bg-destructive/10 border border-destructive/25 mb-5 font-ui text-xs leading-relaxed text-destructive">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 {mode === "signup" && (
-                  <div className="space-y-2">
-                    <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="auth-username" className="font-ui text-xs text-muted-foreground">
                       Username
                     </Label>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
                       <Input
+                        id="auth-username"
+                        name="username"
                         placeholder="drifting_soul"
                         value={form.username}
                         onChange={(e) => setForm({ ...form, username: e.target.value })}
-                        className="pl-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
+                        className="h-11 pl-10 bg-secondary/45 border-border/80 focus:border-primary/60 font-ui text-sm"
                         required
                         minLength={3}
+                        spellCheck={false}
+                        autoCapitalize="none"
                         autoComplete="username"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">Email</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="auth-email" className="font-ui text-xs text-muted-foreground">
+                    Email
+                  </Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
                     <Input
+                      id="auth-email"
+                      name="email"
                       type="email"
                       placeholder="your@email.com"
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="pl-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
+                      className="h-11 pl-10 bg-secondary/45 border-border/80 focus:border-primary/60 font-ui text-sm"
                       required
+                      spellCheck={false}
                       autoComplete="email"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="font-ui text-xs text-muted-foreground uppercase tracking-wider">
+                <div className="space-y-1.5">
+                  <Label htmlFor="auth-password" className="font-ui text-xs text-muted-foreground">
                     Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
                     <Input
+                      id="auth-password"
+                      name="password"
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       value={form.password}
                       onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      className="pl-10 pr-10 bg-muted/50 border-border/50 focus:border-primary/50 font-ui"
+                      className="h-11 pl-10 pr-11 bg-secondary/45 border-border/80 focus:border-primary/60 font-ui text-sm"
                       required
                       minLength={6}
                       autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -242,24 +255,24 @@ export default function AuthPage({ mode }: AuthPageProps) {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors duration-180"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
 
-                <Button type="submit" variant="gothic" className="w-full" size="lg" disabled={loading || googleLoading}>
+                <Button type="submit" variant="gothic" className="w-full mt-2" size="lg" disabled={loading || googleLoading}>
                   {loading ? (
                     <span className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                      {mode === "login" ? "Signing in..." : "Creating account..."}
+                      <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" aria-hidden="true" />
+                      {mode === "login" ? "Signing in…" : "Creating account…"}
                     </span>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4" />
-                      {mode === "login" ? "Sign In" : "Create Account"}
+                      {mode === "login" ? "Sign in" : "Create account"}
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </>
                   )}
                 </Button>

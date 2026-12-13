@@ -30,6 +30,15 @@ export default function RoomsPage() {
   const [roomCategory, setRoomCategory] = useState("Lifestyle");
 
   useEffect(() => {
+    if (!createOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCreateOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [createOpen]);
+
+  useEffect(() => {
     if (!isSupabaseConfigured) {
       setActivityState("ready");
       return;
@@ -157,30 +166,35 @@ export default function RoomsPage() {
 
         <div className="relative mb-5">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
             type="search"
+            name="room-search"
+            autoComplete="off"
             aria-label="Search rooms"
-            placeholder="Search by room or topic"
+            placeholder="Search by room or topic…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="border-border bg-card pl-10 font-ui placeholder:text-muted-foreground/70 focus-visible:ring-primary/60"
+            className="h-11 border-border/80 bg-card pl-10 font-ui text-sm placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:ring-primary/50"
           />
         </div>
 
-        <div className="mb-8 flex flex-wrap gap-2" aria-label="Filter rooms by interest">
+        <div
+          className="mb-8 flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap"
+          aria-label="Filter rooms by interest"
+        >
           {INTERESTS.map((interest) => (
             <button
               key={interest}
               type="button"
               aria-pressed={activeFilter === interest}
               onClick={() => setActiveFilter(interest)}
-              className={`rounded-md border px-3.5 py-1.5 font-ui text-xs transition-colors ${
+              className={`min-h-[38px] whitespace-nowrap shrink-0 rounded-md border px-3.5 py-1.5 font-ui text-xs transition-[background-color,border-color,color] duration-180 ${
                 activeFilter === interest
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  ? "border-primary bg-primary text-primary-foreground font-medium"
+                  : "border-border/80 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
               }`}
             >
               {interest}
@@ -189,20 +203,20 @@ export default function RoomsPage() {
         </div>
 
         {spotlightRooms.length > 0 && (
-          <section className="mb-8" aria-label="Recently active rooms">
-            <h2 className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+          <section className="mb-9" aria-label="Recently active rooms">
+            <h2 className="mb-3.5 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
               Lately active
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {spotlightRooms.map(({ room }) => (
                 <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-                  <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-colors group-hover:border-primary/55 group-hover:bg-secondary/35">
+                  <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-[border-color,background-color] duration-180 group-hover:border-primary/55 group-hover:bg-secondary/45">
                     <div className="flex items-center gap-2.5">
                       <room.icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
                       <h3 className="min-w-0 truncate font-ui text-sm font-medium">{room.name}</h3>
                     </div>
                     <p
-                      className="mt-2 flex items-center gap-1.5 font-ui text-xs text-muted-foreground"
+                      className="mt-2.5 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
                       aria-label={`${room.name} activity`}
                     >
                       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -218,18 +232,18 @@ export default function RoomsPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filtered.map((room) => (
             <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-              <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5 transition-colors group-hover:border-primary/55 group-hover:bg-secondary/35">
+              <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-180 group-hover:border-primary/50 group-hover:bg-secondary/40">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-primary">
-                    <room.icon className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-180 group-hover:border-primary/40 group-hover:text-primary">
+                    <room.icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-ui text-base font-medium">{room.name}</h2>
-                    <p className="mt-2 font-body text-sm leading-6 text-muted-foreground">
+                    <h2 className="font-ui text-base font-medium leading-snug">{room.name}</h2>
+                    <p className="mt-1.5 font-body text-sm leading-6 text-muted-foreground">
                       {room.description}
                     </p>
                     <p
-                      className="mt-3 flex items-center gap-1.5 font-ui text-xs text-muted-foreground"
+                      className="mt-3 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
                       aria-label={`${room.name} activity`}
                     >
                       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -237,15 +251,15 @@ export default function RoomsPage() {
                     </p>
                   </div>
                 </div>
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4 font-ui text-xs text-muted-foreground">
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/65 pt-3.5 font-ui text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                     {room.isCustom ? "Custom room" : "Public room"}
                   </span>
-                  <span className="flex items-center gap-1.5 text-foreground/75 transition-colors group-hover:text-primary">
+                  <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-180 group-hover:text-primary">
                     Enter room
                     <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                      className="h-3.5 w-3.5 transition-transform duration-180 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </span>
@@ -287,55 +301,65 @@ export default function RoomsPage() {
       {/* Create Room Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          onClick={(e) => e.target === e.currentTarget && setCreateOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-room-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overscroll-contain"
         >
-          <div className="absolute inset-0 bg-background/85" onClick={() => setCreateOpen(false)} />
-          <div className="relative glass rounded-2xl p-6 w-full max-w-md shadow-elevated animate-fade-in">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Close modal"
+            className="absolute inset-0 bg-background/85 backdrop-blur-sm cursor-default"
+            onClick={() => setCreateOpen(false)}
+          />
+          <div className="relative surface-elevated rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto overscroll-contain animate-popover-in">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
               aria-label="Close modal"
-              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+              className="absolute top-3.5 right-3.5 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors duration-180"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
-            <h2 className="font-display text-2xl mb-1">Start a room</h2>
+            <h2 id="create-room-title" className="font-display text-2xl mb-1">Start a room</h2>
             <p className="font-body text-sm text-muted-foreground mb-5">
               Give your room a clear subject so night owls know what to expect.
             </p>
             <form onSubmit={handleCreateRoom} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="room-name" className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
-                  Room Name
+                <Label htmlFor="room-name" className="font-ui text-xs text-muted-foreground">
+                  Room name
                 </Label>
                 <Input
                   id="room-name"
+                  name="room-name"
+                  autoComplete="off"
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
-                  placeholder="e.g., Midnight Poetry or Indie Film Club"
+                  placeholder="Midnight Poetry or Indie Film Club…"
                   maxLength={50}
                   required
-                  autoFocus
-                  className="bg-muted/50 border-border/50 font-ui"
+                  className="h-11 bg-secondary/45 border-border/80 focus:border-primary/60 font-ui text-sm"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="room-desc" className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
-                  Topic Description
+                <Label htmlFor="room-desc" className="font-ui text-xs text-muted-foreground">
+                  Topic description
                 </Label>
                 <Textarea
                   id="room-desc"
+                  name="room-desc"
                   value={roomDesc}
                   onChange={(e) => setRoomDesc(e.target.value)}
-                  placeholder="What kind of conversation belongs here?"
+                  placeholder="What kind of conversation belongs here…"
                   rows={3}
                   maxLength={200}
-                  className="bg-muted/50 border-border/50 font-body resize-none"
+                  className="bg-secondary/45 border-border/80 focus:border-primary/60 font-body text-sm resize-none"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
+                <Label className="font-ui text-xs text-muted-foreground">
                   Category
                 </Label>
                 <div className="flex flex-wrap gap-1.5">
@@ -343,11 +367,12 @@ export default function RoomsPage() {
                     <button
                       key={cat}
                       type="button"
+                      aria-pressed={roomCategory === cat}
                       onClick={() => setRoomCategory(cat)}
-                      className={`px-3 py-1 rounded-md border font-ui text-xs transition-colors ${
+                      className={`px-3 py-1.5 rounded-md border font-ui text-xs transition-colors duration-180 ${
                         roomCategory === cat
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card text-muted-foreground hover:text-foreground"
+                          ? "border-primary bg-primary text-primary-foreground font-medium"
+                          : "border-border/80 bg-card text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {cat}
@@ -360,7 +385,7 @@ export default function RoomsPage() {
                   Cancel
                 </Button>
                 <Button type="submit" variant="gothic" size="sm" disabled={roomName.trim().length < 3}>
-                  Open Room
+                  Open room
                 </Button>
               </div>
             </form>

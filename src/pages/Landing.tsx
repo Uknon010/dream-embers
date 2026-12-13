@@ -80,23 +80,30 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <nav className="sticky top-0 z-50 border-b border-border bg-background" aria-label="Main navigation">
-        <div className="container flex h-16 max-w-6xl items-center justify-between gap-4">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Vesper home">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/5 text-primary">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-3.5 focus:py-2 focus:font-ui focus:text-xs focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+
+      <nav className="sticky top-0 z-50 border-b border-border/80 bg-background/92 backdrop-blur-md" aria-label="Main navigation">
+        <div className="container flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-4">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5 group whitespace-nowrap shrink-0" aria-label="Vesper home">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-180 group-hover:border-primary/60 group-hover:bg-primary/10">
               <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             </span>
-            <span className="font-display text-2xl leading-none">Vesper</span>
+            <span translate="no" className="font-display text-2xl leading-none tracking-tight">Vesper</span>
           </Link>
 
           <div className="hidden items-center gap-7 font-ui text-sm text-muted-foreground md:flex">
-            <Link to="/rooms" className="transition-colors hover:text-foreground">Rooms</Link>
-            <Link to="/bot" className="transition-colors hover:text-foreground">Aether AI</Link>
-            <a href="#how-it-works" className="transition-colors hover:text-foreground">How it works</a>
+            <Link to="/rooms" className="transition-colors duration-180 hover:text-foreground whitespace-nowrap">Rooms</Link>
+            <Link to="/bot" className="transition-colors duration-180 hover:text-foreground whitespace-nowrap">Aether AI</Link>
+            <Link to="/about" className="transition-colors duration-180 hover:text-foreground whitespace-nowrap">About</Link>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-secondary hover:text-foreground">
+            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
               <Link to="/login">Sign in</Link>
             </Button>
             <Button asChild variant="gothic" size="sm">
@@ -106,7 +113,7 @@ export default function Landing() {
         </div>
       </nav>
 
-      <main>
+      <main id="main-content">
         <section className="border-b border-border">
           <div className="container grid max-w-6xl gap-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-20 lg:py-28">
             <div className="min-w-0 animate-fade-in">
@@ -144,10 +151,10 @@ export default function Landing() {
             </div>
 
             <div className="min-w-0 animate-fade-in">
-              <div className="overflow-hidden rounded-lg border border-border bg-card shadow-elevated">
-                <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-5">
+              <div className="overflow-hidden rounded-lg surface-elevated">
+                <div className="flex items-center justify-between gap-4 border-b border-border/80 px-4 py-3.5 sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-primary">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary">
                       <Hash className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
@@ -155,7 +162,7 @@ export default function Landing() {
                       <p className="font-ui text-[11px] text-muted-foreground">Sample room thread</p>
                     </div>
                   </div>
-                  <span className="flex shrink-0 items-center gap-1.5 font-ui text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <span className="flex shrink-0 items-center gap-1.5 font-ui text-[11px] tracking-wide text-muted-foreground">
                     <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                     Thread
                   </span>
@@ -163,34 +170,34 @@ export default function Landing() {
 
                 <article className="p-4 sm:p-6">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-ui text-xs font-medium text-primary">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-display text-sm text-primary">
                       M
                     </span>
                     <div>
-                      <p className="font-ui text-sm font-medium">Mara</p>
-                      <p className="font-ui text-[11px] text-muted-foreground">11:42 PM</p>
+                      <p className="font-ui text-sm font-medium leading-tight">Mara</p>
+                      <p className="font-ui text-[11px] tabular-nums text-muted-foreground mt-0.5">11:42 PM</p>
                     </div>
                   </div>
                   <p className="mt-4 break-words font-body text-[15px] leading-7 text-foreground/90">
                     I keep thinking about the last chapter of <em>The Left Hand of Darkness</em>. Has anyone else read it more than once? I suspect I missed half of it the first time.
                   </p>
                   <div className="mt-4 flex items-center gap-2 font-ui text-[11px] text-muted-foreground">
-                    <BookOpen className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} aria-hidden="true" />
+                    <BookOpen className="h-3.5 w-3.5 text-primary/90" strokeWidth={1.6} aria-hidden="true" />
                     Books after midnight
                   </div>
                 </article>
 
-                <div className="ml-5 border-l border-border pl-4 pr-4 sm:ml-8 sm:pl-6 sm:pr-6">
+                <div className="ml-5 border-l border-border/75 pl-4 pr-4 sm:ml-8 sm:pl-6 sm:pr-6">
                   {REPLIES.map((reply) => (
-                    <article key={reply.author} className="border-t border-border/70 py-5">
+                    <article key={reply.author} className="border-t border-border/65 py-4 sm:py-5">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-secondary font-ui text-[10px] font-medium text-muted-foreground">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border/80 bg-secondary font-ui text-[10px] font-medium text-muted-foreground">
                           {reply.initial}
                         </span>
                         <p className="font-ui text-xs font-medium">{reply.author}</p>
-                        <span className="font-ui text-[10px] text-muted-foreground">{reply.time}</span>
+                        <span className="font-ui text-[11px] tabular-nums text-muted-foreground">{reply.time}</span>
                       </div>
-                      <p className="mt-3 break-words font-body text-sm leading-6 text-muted-foreground">
+                      <p className="mt-2.5 break-words font-body text-sm leading-6 text-muted-foreground">
                         {reply.body}
                       </p>
                     </article>
@@ -199,13 +206,15 @@ export default function Landing() {
 
                 <Link
                   to="/signup"
-                  className="group flex items-center gap-3 border-t border-border bg-secondary/45 px-4 py-4 transition-colors hover:bg-secondary sm:px-5"
+                  className="group flex items-center gap-3 border-t border-border/80 bg-secondary/40 px-4 py-3.5 transition-colors duration-180 hover:bg-secondary/75 sm:px-5"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border font-ui text-[10px] text-muted-foreground">
                     You
                   </span>
-                  <span className="min-w-0 flex-1 font-ui text-sm text-muted-foreground">Join the conversation</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 font-ui text-sm text-muted-foreground group-hover:text-foreground transition-colors duration-180">
+                    Join the conversation
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform duration-180 group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               </div>
               <p className="mt-3 font-ui text-[11px] leading-relaxed text-muted-foreground">
@@ -227,19 +236,19 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="mt-12 border-t border-border">
+            <div className="mt-12 border-t border-border/80">
               {ROOMS.map((room) => (
                 <Link
                   key={room.name}
                   to={`/rooms/${room.id}`}
-                  className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-5 transition-colors hover:bg-card/60 sm:gap-5 sm:px-3"
+                  className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border/80 py-5 transition-colors duration-180 hover:bg-card/75 sm:gap-5 sm:px-3"
                 >
-                  <room.icon className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden="true" />
+                  <room.icon className="h-5 w-5 text-primary/90 transition-colors duration-180 group-hover:text-primary" strokeWidth={1.5} aria-hidden="true" />
                   <div className="min-w-0">
                     <h3 className="font-ui text-sm font-medium sm:text-base">{room.name}</h3>
                     <p className="mt-1 font-body text-sm leading-6 text-muted-foreground">{room.description}</p>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[transform,color] duration-180 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -252,10 +261,10 @@ export default function Landing() {
               <p className="mb-4 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">How it works</p>
               <h2 className="max-w-sm font-display text-4xl leading-tight sm:text-5xl">A social app with fewer moving parts.</h2>
             </div>
-            <div className="border-t border-border">
+            <div className="border-t border-border/80">
               {STEPS.map((step) => (
-                <div key={step.number} className="grid gap-3 border-b border-border py-6 sm:grid-cols-[3rem_10rem_minmax(0,1fr)] sm:gap-5">
-                  <span className="font-display text-lg italic text-primary">{step.number}</span>
+                <div key={step.number} className="grid gap-3 border-b border-border/80 py-6 sm:grid-cols-[3rem_10rem_minmax(0,1fr)] sm:gap-5">
+                  <span className="font-display text-lg italic tabular-nums text-primary">{step.number}</span>
                   <h3 className="font-ui text-sm font-medium">{step.title}</h3>
                   <p className="font-body text-sm leading-6 text-muted-foreground">{step.body}</p>
                 </div>
@@ -284,9 +293,10 @@ export default function Landing() {
         <div className="container flex max-w-6xl flex-col gap-4 py-8 font-ui text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-foreground">
             <Flame className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} aria-hidden="true" />
-            <span className="font-display text-lg">Vesper</span>
+            <span translate="no" className="font-display text-lg">Vesper</span>
           </div>
           <div className="flex flex-wrap items-center gap-5">
+            <Link to="/about" className="hover:text-foreground transition-colors">About</Link>
             <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
             <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
             <p className="font-ui text-xs">© 2026 Vesper. Built for unhurried conversation.</p>

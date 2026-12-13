@@ -56,6 +56,19 @@ export default function ChatRoom() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!showMenu && !showMembers && !showGuidelines) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowMenu(false);
+        setShowMembers(false);
+        setShowGuidelines(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showMenu, showMembers, showGuidelines]);
+
+  useEffect(() => {
     if (!room || !isSupabaseConfigured) {
       setLoading(false);
       return;
@@ -206,281 +219,322 @@ export default function ChatRoom() {
     });
   };
 
+  const todaysPrompt = room.prompts[new Date().getDay() % room.prompts.length];
+
   return (
     <AppShell noPadding>
       <div className="flex flex-col flex-1 min-h-0 relative">
         {/* Room Header */}
-        <div className="glass border-b border-border/30 px-4 py-3 flex items-center gap-3">
-          <Link to="/rooms" aria-label="Back to rooms">
-            <Button variant="gothic-ghost" size="icon-sm">
-              <ArrowLeft className="w-4 h-4" />
+        <div className="border-b border-border/80 bg-card/90 backdrop-blur-md">
+          <div className="max-w-3xl mx-auto px-3 sm:px-5 py-2.5 flex items-center gap-2.5 sm:gap-3">
+            <Button asChild variant="gothic-ghost" size="icon-sm" className="shrink-0">
+              <Link to="/rooms" aria-label="Back to rooms">
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
             </Button>
-          </Link>
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: `${room.color}20`, border: `1px solid ${room.color}30` }}
-          >
-            <Hash className="w-4 h-4" style={{ color: room.color }} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="font-display text-sm font-medium truncate">{room.name}</h2>
-            <p className="font-ui text-xs text-muted-foreground truncate">{room.shortDescription}</p>
-          </div>
-          <Button
-            variant={showMembers ? "gothic" : "gothic-ghost"}
-            size="icon-sm"
-            title="Active speakers"
-            aria-label="Toggle active speakers"
-            onClick={() => {
-              setShowMembers((s) => !s);
-              setShowMenu(false);
-            }}
-          >
-            <Users className="w-4 h-4" />
-          </Button>
-          <div className="relative">
+            <div
+              className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 border border-border/80 bg-secondary/75 text-primary"
+              aria-hidden="true"
+            >
+              <Hash className="w-4 h-4" strokeWidth={1.6} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h1 className="font-display text-lg sm:text-xl leading-tight truncate">{room.name}</h1>
+              <p className="font-ui text-xs text-muted-foreground truncate">{room.shortDescription}</p>
+            </div>
             <Button
-              variant="gothic-ghost"
+              variant={showMembers ? "gothic" : "gothic-ghost"}
               size="icon-sm"
-              title="More options"
-              aria-label="Room options"
+              title="Recent speakers"
+              aria-label="Toggle recent speakers"
+              aria-pressed={showMembers}
               onClick={() => {
-                setShowMenu((s) => !s);
-                setShowMembers(false);
+                setShowMembers((s) => !s);
+                setShowMenu(false);
               }}
             >
-              <MoreVertical className="w-4 h-4" />
+              <Users className="w-4 h-4" />
             </Button>
-            {showMenu && (
-              <div className="absolute right-0 top-10 z-30 w-48 glass rounded-xl p-1.5 shadow-elevated border border-border">
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg font-ui text-xs text-foreground hover:bg-secondary text-left"
+            <div className="relative">
+              <Button
+                variant={showMenu ? "gothic-outline" : "gothic-ghost"}
+                size="icon-sm"
+                title="Room options"
+                aria-label="Room options"
+                aria-expanded={showMenu}
+                onClick={() => {
+                  setShowMenu((s) => !s);
+                  setShowMembers(false);
+                }}
+              >
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+              {showMenu && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-11 z-30 w-48 surface-elevated rounded-lg p-1.5 origin-top-right animate-popover-in"
                 >
-                  <Link2 className="w-3.5 h-3.5 text-muted-foreground" />
-                  Copy room link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowGuidelines(true);
-                    setShowMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg font-ui text-xs text-foreground hover:bg-secondary text-left"
-                >
-                  <ShieldAlert className="w-3.5 h-3.5 text-muted-foreground" />
-                  Room guidelines
-                </button>
-              </div>
-            )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleCopyLink}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-180"
+                  >
+                    <Link2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                    Copy room link
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowGuidelines(true);
+                      setShowMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-180"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                    Room guidelines
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Daily Prompt Banner */}
-        <div className="px-4 py-3 bg-primary/5 border-b border-primary/10">
-          <p className="font-body text-xs text-primary/90 italic">
-            Today&apos;s prompt: {room.prompts[new Date().getDay() % room.prompts.length]}
-          </p>
+        <div className="border-b border-border/65 bg-primary/[0.04]">
+          <div className="max-w-3xl mx-auto px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+            <p className="font-body text-xs sm:text-sm text-foreground/85 leading-relaxed">
+              <span className="font-ui text-[11px] text-primary mr-2">Tonight&apos;s prompt</span>
+              <span className="font-display italic text-sm sm:text-[15px]">&ldquo;{todaysPrompt}&rdquo;</span>
+            </p>
+          </div>
         </div>
 
         {/* Active Speakers Drawer */}
         {showMembers && (
-          <div className="border-b border-border bg-card/95 px-4 py-3 animate-fade-in">
-            <div className="flex items-center justify-between mb-2">
-              <p className="font-ui text-xs uppercase tracking-wider text-muted-foreground">
-                Recent speakers ({activeParticipants.length})
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowMembers(false)}
-                aria-label="Close speakers list"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            {activeParticipants.length === 0 ? (
-              <p className="font-body text-xs text-muted-foreground">No one has spoken yet tonight.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {activeParticipants.map((p) => (
-                  <Link
-                    key={p.userId}
-                    to={`/profile/${encodeURIComponent(p.username)}`}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary border border-border font-ui text-xs hover:border-primary/50 transition-colors"
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: colorForUser(p.userId) }}
-                    />
-                    <span>{p.username}</span>
-                    <span className="text-muted-foreground">({p.count})</span>
-                  </Link>
-                ))}
+          <div className="border-b border-border/80 bg-card/95 animate-fade-in">
+            <div className="max-w-3xl mx-auto px-4 sm:px-5 py-3.5">
+              <div className="flex items-center justify-between mb-2.5">
+                <p className="font-ui text-xs text-muted-foreground tabular-nums">
+                  Recent speakers · {activeParticipants.length}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowMembers(false)}
+                  aria-label="Close speakers list"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors duration-180"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-            )}
+              {activeParticipants.length === 0 ? (
+                <p className="font-body text-xs text-muted-foreground">No one has spoken yet tonight.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {activeParticipants.map((p) => (
+                    <Link
+                      key={p.userId}
+                      to={`/profile/${encodeURIComponent(p.username)}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-secondary/65 border border-border/75 font-ui text-xs hover:border-primary/50 hover:text-foreground transition-colors duration-180"
+                    >
+                      <span>{p.username}</span>
+                      <span className="text-muted-foreground tabular-nums">· {p.count}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scrollbar-gothic">
-          {loading && (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex gap-3 animate-pulse">
-                  <div className="w-8 h-8 rounded-full bg-muted" />
-                  <div className="h-10 bg-muted rounded-2xl w-1/2" />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {!loading && visibleMessages.length === 0 && (
-            <div className="text-center py-16 text-muted-foreground">
-              <Hash className="w-10 h-10 mx-auto mb-4 opacity-20" />
-              <p className="font-body">Be the first to speak in {room.name}.</p>
-            </div>
-          )}
-
-          {visibleMessages.map((msg) => {
-            const isMe = msg.user_id === user?.id;
-            const color = colorForUser(msg.user_id);
-            return (
-              <div key={msg.id} className={`group flex gap-3 animate-fade-in ${isMe ? "flex-row-reverse" : ""}`}>
-                <Link
-                  to={`/profile/${encodeURIComponent(msg.username)}`}
-                  className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs font-semibold"
-                  style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
-                >
-                  {(msg.username[0] || "?").toUpperCase()}
-                </Link>
-                <div className={`max-w-[75%] ${isMe ? "items-end" : "items-start"} flex flex-col gap-1`}>
-                  {!isMe && (
-                    <div className="flex items-center gap-2 px-1">
-                      <Link
-                        to={`/profile/${encodeURIComponent(msg.username)}`}
-                        className="font-ui text-xs text-muted-foreground hover:text-primary transition-colors"
-                      >
-                        {msg.username}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleReportMessage(msg)}
-                        title="Report message"
-                        aria-label={`Report message from ${msg.username}`}
-                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground/70 hover:text-destructive transition-opacity"
-                      >
-                        <Flag className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleBlockUser(msg.user_id, msg.username)}
-                        title={`Block ${msg.username}`}
-                        aria-label={`Block ${msg.username}`}
-                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground/70 hover:text-destructive transition-opacity"
-                      >
-                        <Ban className="w-3 h-3" />
-                      </button>
+        <div
+          className="flex-1 overflow-y-auto overscroll-contain scrollbar-gothic"
+          aria-live="polite"
+          aria-relevant="additions"
+        >
+          <div className="max-w-3xl mx-auto px-4 sm:px-5 py-5 space-y-5">
+            {loading && (
+              <div className="space-y-5 py-2" aria-label="Loading conversation">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className={`flex gap-3 ${i === 1 ? "flex-row-reverse" : ""}`}>
+                    <div className="w-8 h-8 rounded-full bg-secondary/80 shrink-0" />
+                    <div className={`space-y-2 ${i === 1 ? "w-48" : "w-64"}`}>
+                      <div className="h-3 bg-secondary/60 rounded w-20" />
+                      <div className="h-12 bg-card border border-border/60 rounded-xl w-full" />
                     </div>
-                  )}
-                  <div
-                    className={`px-4 py-2.5 rounded-2xl font-body text-sm leading-relaxed break-words ${
-                      isMe
-                        ? "bg-primary/20 border border-primary/20 rounded-tr-sm"
-                        : "glass border border-border/30 rounded-tl-sm"
-                    }`}
-                  >
-                    {msg.content}
                   </div>
-                  <span className="font-ui text-xs text-muted-foreground/50 px-1">
-                    {new Date(msg.created_at).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                </div>
+                ))}
               </div>
-            );
-          })}
-          <div ref={messagesEndRef} />
+            )}
+
+            {!loading && visibleMessages.length === 0 && (
+              <div className="py-16 sm:py-24 text-center max-w-md mx-auto space-y-3">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-card text-primary/70">
+                  <Hash className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
+                </div>
+                <h2 className="font-display text-2xl text-foreground">The room is quiet for now.</h2>
+                <p className="font-body text-sm leading-relaxed text-muted-foreground">
+                  Start with tonight&apos;s prompt or leave a thought in {room.name} for the next person awake.
+                </p>
+              </div>
+            )}
+
+            {visibleMessages.map((msg) => {
+              const isMe = msg.user_id === user?.id;
+              const color = colorForUser(msg.user_id);
+              return (
+                <div key={msg.id} className={`group flex gap-3 animate-fade-in ${isMe ? "flex-row-reverse" : ""}`}>
+                  <Link
+                    to={`/profile/${encodeURIComponent(msg.username)}`}
+                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs transition-opacity duration-180 hover:opacity-85"
+                    style={{ backgroundColor: `${color}1f`, color, border: `1px solid ${color}38` }}
+                  >
+                    {(msg.username[0] || "?").toUpperCase()}
+                  </Link>
+                  <div className={`max-w-[82%] sm:max-w-[74%] ${isMe ? "items-end" : "items-start"} flex flex-col gap-1`}>
+                    {!isMe && (
+                      <div className="flex items-center gap-2 px-1">
+                        <Link
+                          to={`/profile/${encodeURIComponent(msg.username)}`}
+                          className="font-ui text-xs font-medium text-foreground/85 hover:text-primary transition-colors duration-180"
+                        >
+                          {msg.username}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleReportMessage(msg)}
+                          title="Report message"
+                          aria-label={`Report message from ${msg.username}`}
+                          className="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity duration-180"
+                        >
+                          <Flag className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleBlockUser(msg.user_id, msg.username)}
+                          title={`Block ${msg.username}`}
+                          aria-label={`Block ${msg.username}`}
+                          className="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-opacity duration-180"
+                        >
+                          <Ban className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                    <div
+                      className={`px-4 py-2.5 rounded-2xl font-body text-[15px] leading-relaxed break-words ${
+                        isMe
+                          ? "bg-primary/14 border border-primary/28 text-foreground rounded-tr-sm"
+                          : "bg-card border border-border/80 text-foreground/95 rounded-tl-sm"
+                      }`}
+                    >
+                      {msg.content}
+                    </div>
+                    <span className="font-ui text-[11px] tabular-nums text-muted-foreground/65 px-1">
+                      {new Date(msg.created_at).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={messagesEndRef} />
+          </div>
         </div>
 
         {/* Input Area */}
         <div
-          className="glass border-t border-border/30 px-4 py-3"
+          className="border-t border-border/80 bg-card/95 backdrop-blur-md"
           style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
-          {showEmojiHint && user && (
-            <div className="flex gap-1 mb-2 overflow-x-auto scrollbar-gothic pb-1">
-              {EMOJI_SHORTCUTS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => setInput((prev) => prev + emoji)}
-                  className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-primary/20 text-base transition-colors"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2 items-end">
-            {user && (
-              <Button
-                variant="gothic-ghost"
-                size="icon-sm"
-                onClick={() => setShowEmojiHint(!showEmojiHint)}
-                title="Emoji shortcuts"
-                aria-label="Toggle emoji shortcuts"
-                className={showEmojiHint ? "text-primary" : ""}
-              >
-                <Smile className="w-4 h-4" />
-              </Button>
+          <div className="max-w-3xl mx-auto px-3 sm:px-5 pt-3">
+            {showEmojiHint && user && (
+              <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar pb-1 animate-fade-in">
+                {EMOJI_SHORTCUTS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`Insert ${emoji}`}
+                    onClick={() => setInput((prev) => prev + emoji)}
+                    className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md hover:bg-secondary text-base transition-colors duration-180"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
             )}
-            <div className="flex-1 relative">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
-                placeholder={user ? `Speak your mind in ${room.name}...` : "Sign in to join the conversation"}
-                disabled={!user || sending}
-                maxLength={2000}
-                className="bg-muted/50 border-border/50 focus:border-primary/50 font-body pr-4"
-              />
+            <div className="flex gap-2 items-center">
+              {user && (
+                <Button
+                  variant={showEmojiHint ? "gothic-outline" : "gothic-ghost"}
+                  size="icon"
+                  onClick={() => setShowEmojiHint(!showEmojiHint)}
+                  title="Emoji shortcuts"
+                  aria-label="Toggle emoji shortcuts"
+                  aria-pressed={showEmojiHint}
+                  className={showEmojiHint ? "text-primary border-primary/50 shrink-0" : "shrink-0"}
+                >
+                  <Smile className="w-4 h-4" aria-hidden="true" />
+                </Button>
+              )}
+              <div className="flex-1 relative">
+                <Input
+                  name="message"
+                  autoComplete="off"
+                  aria-label={`Message ${room.name}`}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
+                  placeholder={user ? `Write in ${room.name}…` : "Sign in to join the conversation"}
+                  disabled={!user || sending}
+                  maxLength={2000}
+                  className="h-11 bg-secondary/45 border-border/80 focus:border-primary/60 font-body text-sm pr-4"
+                />
+              </div>
+              <Button
+                variant="gothic"
+                size="icon"
+                onClick={() => sendMessage()}
+                disabled={!input.trim() || !user || sending}
+                className="h-11 w-11 flex-shrink-0"
+                title="Send message"
+                aria-label="Send message"
+              >
+                <Send className="w-4 h-4" aria-hidden="true" />
+              </Button>
             </div>
-            <Button
-              variant="gothic"
-              size="icon-sm"
-              onClick={() => sendMessage()}
-              disabled={!input.trim() || !user || sending}
-              className="h-9 w-9 flex-shrink-0"
-              title="Send message"
-              aria-label="Send message"
-            >
-              <Send className="w-4 h-4" />
-            </Button>
+            {!user && (
+              <p className="font-ui text-xs text-muted-foreground text-center mt-2.5">
+                <Link to="/login" className="text-primary hover:underline underline-offset-4">
+                  Sign in
+                </Link>{" "}
+                to join the conversation
+              </p>
+            )}
           </div>
-          {!user && (
-            <p className="font-ui text-xs text-muted-foreground text-center mt-2">
-              <Link to="/login" className="text-primary hover:underline">
-                Sign in
-              </Link>{" "}
-              to join the conversation
-            </p>
-          )}
         </div>
 
         {/* Room Guidelines Modal */}
         {showGuidelines && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            onClick={(e) => e.target === e.currentTarget && setShowGuidelines(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="room-guidelines-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 overscroll-contain"
           >
-            <div className="absolute inset-0 bg-background/85" onClick={() => setShowGuidelines(false)} />
-            <div className="relative glass rounded-2xl p-6 w-full max-w-md shadow-elevated animate-fade-in">
-              <h3 className="font-display text-2xl mb-2">Vesper Room Guidelines</h3>
-              <ul className="space-y-2 font-body text-sm text-muted-foreground mb-5 list-disc pl-5">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Close room guidelines"
+              className="absolute inset-0 bg-background/85 backdrop-blur-sm cursor-default"
+              onClick={() => setShowGuidelines(false)}
+            />
+            <div className="relative surface-elevated rounded-lg p-6 w-full max-w-md overscroll-contain animate-popover-in">
+              <h2 id="room-guidelines-title" className="font-display text-2xl mb-3">Vesper room guidelines</h2>
+              <ul className="space-y-2.5 font-body text-sm leading-relaxed text-muted-foreground mb-6 list-disc pl-5">
                 <li>Keep conversation thoughtful and respectful—no harassment, hate speech, or spam.</li>
                 <li>Protect your privacy; never share sensitive personal or financial information.</li>
-                <li>Use the flag or block buttons next to any message to hide disruptive users.</li>
+                <li>Use the flag or block controls next to any message to hide disruptive users.</li>
               </ul>
               <Button variant="gothic-outline" size="sm" onClick={() => setShowGuidelines(false)} className="w-full">
                 Got it

@@ -32,6 +32,15 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     if (!user || !isSupabaseConfigured) return;
 
     const loadCounts = async () => {
@@ -80,14 +89,25 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-3.5 focus:py-2 focus:font-ui focus:text-xs focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+
       {/* Top Nav */}
-      <header className="fixed top-0 left-0 right-0 z-50 h-16 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="container h-full flex items-center justify-between max-w-7xl mx-auto px-4">
-          <Link to="/" className="flex items-center gap-2.5 shrink-0" aria-label="Vesper home">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/40 bg-primary/5 text-primary">
+      <header className="fixed top-0 left-0 right-0 z-50 h-14 sm:h-16 border-b border-border/80 bg-background/92 backdrop-blur-md">
+        <div className="container h-full flex items-center justify-between gap-4 max-w-6xl mx-auto">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 shrink-0 whitespace-nowrap group"
+            aria-label="Vesper home"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-180 group-hover:border-primary/60 group-hover:bg-primary/10">
               <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             </span>
-            <span className="font-display text-xl tracking-tight">Vesper</span>
+            <span translate="no" className="font-display text-xl leading-none tracking-tight">Vesper</span>
           </Link>
 
           {/* Desktop Nav */}
@@ -99,17 +119,18 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 <Link
                   key={item.path}
                   to={item.path}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center gap-2 px-3 py-2 rounded-lg font-ui text-xs transition-colors",
+                    "relative flex items-center gap-2 px-3 py-2 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-colors duration-180",
                     active
-                      ? "bg-secondary text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
+                      ? "bg-secondary/90 text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/45",
                   )}
                 >
-                  <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                  <item.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                   <span>{item.label}</span>
                   {badge > 0 && (
-                    <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground font-ui text-[10px] flex items-center justify-center font-bold">
+                    <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground font-ui text-[10px] tabular-nums flex items-center justify-center font-semibold">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   )}
@@ -119,7 +140,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
           </nav>
 
           {/* Right actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               asChild
               variant={pathname === "/bot" ? "gothic" : "gothic-outline"}
@@ -127,7 +148,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               className="hidden sm:inline-flex"
             >
               <Link to="/bot">
-                <Bot className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                <Bot className="w-3.5 h-3.5" aria-hidden="true" />
                 Aether AI
               </Link>
             </Button>
@@ -141,7 +162,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
             <button
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="flex md:hidden h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="flex md:hidden h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors duration-180 hover:bg-secondary/70 hover:text-foreground"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
             >
@@ -153,8 +174,8 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 top-16 z-40 bg-background/95 backdrop-blur-sm md:hidden p-4 overflow-y-auto">
-          <nav className="flex flex-col gap-2" aria-label="Mobile menu">
+        <div className="fixed inset-0 top-14 z-40 bg-background/96 backdrop-blur-md md:hidden px-4 py-5 overflow-y-auto overscroll-contain animate-fade-in">
+          <nav className="flex flex-col divide-y divide-border/60 border-y border-border/60" aria-label="Mobile menu">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
               const badge = getBadge(item.path);
@@ -163,17 +184,16 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                   key={item.path}
                   to={item.path}
                   onClick={() => setMobileMenuOpen(false)}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-4 px-5 py-4 rounded-xl font-ui text-base transition-all duration-200",
-                    active
-                      ? "bg-secondary text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
+                    "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-180",
+                    active ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <item.icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                  <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                   <span className="flex-1">{item.label}</span>
                   {badge > 0 && (
-                    <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground font-ui text-[10px] flex items-center justify-center font-bold">
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground font-ui text-[10px] tabular-nums flex items-center justify-center font-semibold">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   )}
@@ -184,20 +204,29 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               to="/bot"
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
-                "flex items-center gap-4 px-5 py-4 rounded-xl font-ui text-base transition-all duration-200",
-                pathname === "/bot"
-                  ? "bg-primary/15 text-primary font-medium"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
+                "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-180",
+                pathname === "/bot" ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Bot className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+              <Bot className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
               <span>Aether AI</span>
+            </Link>
+            <Link
+              to="/about"
+              onClick={() => setMobileMenuOpen(false)}
+              className={cn(
+                "flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm transition-colors duration-180",
+                pathname === "/about" ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Flame className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              <span>About Vesper</span>
             </Link>
             {!user && (
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-4 px-5 py-4 rounded-xl font-ui text-base text-primary hover:bg-primary/10 transition-all duration-200"
+                className="flex items-center gap-3.5 px-2 py-3.5 min-h-[48px] font-ui text-sm font-medium text-primary"
               >
                 <span>Sign in / Create account</span>
               </Link>
@@ -208,21 +237,22 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
 
       {/* Content */}
       <main
+        id="main-content"
         className={cn(
-          "flex-1 pt-16 flex flex-col min-h-0",
-          noPadding ? "pb-16 md:pb-0" : "pb-20 md:pb-4",
+          "flex-1 pt-14 sm:pt-16 flex flex-col min-h-0",
+          noPadding ? "pb-16 md:pb-0" : "pb-20 md:pb-6",
         )}
       >
         {children}
       </main>
 
-      {/* Mobile Bottom Bar (valid semantic Links, no nested buttons) */}
+      {/* Mobile Bottom Bar (valid semantic Links, 44px+ hitboxes, calm active indicator) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-card md:hidden"
-        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))", paddingTop: "0.375rem" }}
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-border/85 bg-card/95 backdrop-blur-md md:hidden"
+        style={{ paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))", paddingTop: "0.25rem" }}
       >
-        <div className="flex items-center justify-around">
+        <div className="flex items-stretch justify-around px-1">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.path || pathname.startsWith(item.path + "/");
             const badge = getBadge(item.path);
@@ -230,15 +260,22 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               <Link
                 key={item.path}
                 to={item.path}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex-1 flex flex-col items-center gap-0.5 px-1 py-2 min-h-[44px] rounded-lg transition-all duration-200 relative",
-                  active ? "text-primary" : "text-muted-foreground",
+                  "flex-1 flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[46px] transition-colors duration-180 relative",
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <item.icon className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                <span className="font-ui text-[9px] leading-none">{item.label}</span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-6 bg-primary rounded-full"
+                  />
+                )}
+                <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 1.9 : 1.5} aria-hidden="true" />
+                <span className="font-ui text-[10px] leading-none tracking-tight">{item.label}</span>
                 {badge > 0 && (
-                  <span className="absolute top-1 right-[15%] w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground font-ui text-[9px] flex items-center justify-center font-bold">
+                  <span className="absolute top-1 right-[16%] min-w-[15px] h-[15px] px-1 rounded-full bg-primary text-primary-foreground font-ui text-[9px] tabular-nums flex items-center justify-center font-semibold">
                     {badge > 9 ? "9+" : badge}
                   </span>
                 )}

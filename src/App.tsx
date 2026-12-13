@@ -17,6 +17,7 @@ import NotificationsPage from "./pages/NotificationsPage";
 import BotPage from "./pages/BotPage";
 import DMPage from "./pages/DMPage";
 import LegalPage from "./pages/LegalPage";
+import AboutPage from "./pages/AboutPage";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -34,6 +35,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/index" element={<Navigate to="/" replace />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/vision" element={<AboutPage />} />
       <Route path="/terms" element={<LegalPage doc="terms" />} />
       <Route path="/privacy" element={<LegalPage doc="privacy" />} />
       <Route

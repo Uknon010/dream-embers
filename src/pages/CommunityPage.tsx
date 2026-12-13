@@ -8,7 +8,7 @@ import {
   MessageCircle,
   Share,
   PenLine,
-  Sparkles,
+  SmilePlus,
   TrendingUp,
   Clock,
   Moon,
@@ -91,7 +91,20 @@ export default function CommunityPage() {
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [reactions, setReactions] = useState<Record<string, Record<string, Reaction>>>({});
   const [openReactionPickerId, setOpenReactionPickerId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
+
+  useEffect(() => {
+    if (!openReactionPickerId && !confirmDeleteId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenReactionPickerId(null);
+        setConfirmDeleteId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openReactionPickerId, confirmDeleteId]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -285,6 +298,7 @@ export default function CommunityPage() {
       toast({ title: "Could not delete post", description: error.message, variant: "destructive" });
       return;
     }
+    setConfirmDeleteId(null);
     setPosts((ps) => ps.filter((p) => p.id !== postId));
     toast({ title: "Post deleted" });
   };
@@ -352,21 +366,29 @@ export default function CommunityPage() {
 
   return (
     <AppShell>
-      <div className="max-w-2xl mx-auto px-4 py-8">
+      <div className="max-w-2xl mx-auto w-full px-4 py-8 sm:py-10">
         <div className="mb-8">
-          <h1 className="font-display text-3xl font-semibold mb-2">Community Board</h1>
-          <p className="font-body text-muted-foreground">Thoughts that drift through the night.</p>
+          <p className="mb-2.5 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+            Slower threads
+          </p>
+          <h1 className="font-display text-4xl sm:text-5xl leading-tight mb-2">Community board</h1>
+          <p className="font-body text-base text-muted-foreground">
+            Thoughts that drift through the night, with room to answer at your own pace.
+          </p>
         </div>
 
         {/* Daily Prompt */}
-        <div className="glass rounded-2xl p-5 mb-6 border border-primary/20 bg-primary/5">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <span className="font-ui text-xs uppercase tracking-widest text-primary">Daily Prompt</span>
-          </div>
-          <p className="font-body text-base mb-3 leading-relaxed">&ldquo;{dailyPrompt}&rdquo;</p>
-          <div className="flex items-center justify-between">
-            <span className="font-ui text-xs text-muted-foreground">{visiblePosts.length} voices today</span>
+        <section className="rounded-lg p-5 sm:p-6 mb-6 border border-primary/25 bg-card">
+          <p className="font-ui text-[11px] font-medium uppercase tracking-[0.18em] text-primary mb-2.5">
+            Daily prompt
+          </p>
+          <blockquote className="font-display italic text-xl sm:text-2xl text-foreground leading-snug mb-4">
+            &ldquo;{dailyPrompt}&rdquo;
+          </blockquote>
+          <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-border/65">
+            <span className="font-ui text-xs tabular-nums text-muted-foreground">
+              {visiblePosts.length} {visiblePosts.length === 1 ? "voice" : "voices"} today
+            </span>
             <Button
               variant="gothic-outline"
               size="sm"
@@ -382,11 +404,11 @@ export default function CommunityPage() {
               Respond
             </Button>
           </div>
-        </div>
+        </section>
 
         {/* Compose */}
         {composing ? (
-          <div className="glass rounded-2xl p-5 mb-6 border border-primary/20">
+          <div className="surface-elevated rounded-lg p-5 mb-6 border-primary/35 animate-fade-in">
             <div className="mb-3 flex flex-wrap gap-2" aria-label="Quick post prompts">
               {COMPOSER_CHIPS.map((chip) => (
                 <button
@@ -394,10 +416,10 @@ export default function CommunityPage() {
                   type="button"
                   aria-pressed={newPost === chip.text}
                   onClick={() => setNewPost(chip.text)}
-                  className={`rounded-full border px-3 py-1.5 font-ui text-xs transition-colors ${
+                  className={`rounded-md border px-3 py-1.5 font-ui text-xs transition-colors duration-180 ${
                     newPost === chip.text
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                      ? "border-primary bg-primary text-primary-foreground font-medium"
+                      : "border-border/80 bg-secondary/45 text-muted-foreground hover:border-primary/50 hover:text-foreground"
                   }`}
                 >
                   {chip.label}
@@ -405,13 +427,14 @@ export default function CommunityPage() {
               ))}
             </div>
             <Textarea
+              name="post"
+              aria-label="Write a post"
               value={newPost}
               onChange={(e) => setNewPost(e.target.value)}
-              placeholder="What's on your mind tonight?"
-              className="bg-transparent border-0 resize-none font-body text-base focus-visible:ring-0 p-0 min-h-[100px]"
-              autoFocus
+              placeholder="What's on your mind tonight…"
+              className="bg-transparent border-0 resize-none font-body text-[15px] leading-relaxed focus-visible:ring-0 p-0 min-h-[110px]"
             />
-            <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-border/30">
+            <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-border/65">
               <Button
                 variant="gothic-ghost"
                 size="sm"
@@ -428,7 +451,7 @@ export default function CommunityPage() {
                 onClick={submitPost}
                 disabled={!newPost.trim() || !user || submittingPost}
               >
-                {submittingPost ? "Posting..." : "Post to Board"}
+                {submittingPost ? "Posting…" : "Post to board"}
               </Button>
             </div>
           </div>
@@ -436,17 +459,17 @@ export default function CommunityPage() {
           <button
             type="button"
             onClick={() => setComposing(true)}
-            className="w-full glass rounded-2xl p-4 mb-6 flex items-center gap-3 text-left hover:glow-border transition-all duration-300"
+            className="w-full rounded-lg border border-border/80 bg-card px-4 py-3.5 mb-6 flex items-center gap-3 text-left transition-[border-color,background-color] duration-180 hover:border-primary/50 hover:bg-secondary/35"
           >
-            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-md bg-secondary/75 border border-border/80 flex items-center justify-center shrink-0">
               <PenLine className="w-4 h-4 text-primary" />
             </div>
-            <span className="font-body text-muted-foreground">Share something with the community...</span>
+            <span className="font-body text-sm text-muted-foreground">Share something with the community…</span>
           </button>
         ) : (
-          <div className="glass rounded-2xl p-4 mb-6 text-center">
+          <div className="rounded-lg border border-border/80 bg-card px-4 py-4 mb-6 text-center">
             <p className="font-body text-sm text-muted-foreground">
-              <Link to="/login" className="text-primary hover:underline">
+              <Link to="/login" className="text-primary hover:underline underline-offset-4">
                 Sign in
               </Link>{" "}
               to post to the board.
@@ -455,37 +478,52 @@ export default function CommunityPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex flex-wrap gap-1 mb-6 glass rounded-xl p-1">
+        <div
+          role="tablist"
+          aria-label="Filter board posts"
+          className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar border-b border-border/80 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0"
+        >
           {[
             { id: "community", label: "Community", icon: Moon },
             { id: "waiting", label: "Waiting for a reply", icon: Inbox },
             { id: "trending", label: "Trending", icon: TrendingUp },
             { id: "recent", label: "Recent", icon: Clock },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg font-ui text-xs transition-all duration-200 ${
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <tab.icon className="w-3 h-3" />
-              {tab.label}
-            </button>
-          ))}
+          ].map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-[background-color,color] duration-180 ${
+                  active
+                    ? "bg-secondary text-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/45"
+                }`}
+              >
+                <tab.icon className={`w-3.5 h-3.5 ${active ? "text-primary" : ""}`} strokeWidth={1.6} />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Posts */}
         {loading ? (
-          <div className="space-y-4">
+          <div className="space-y-4" aria-label="Loading posts">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="glass rounded-2xl p-5 animate-pulse">
-                <div className="h-4 bg-muted rounded w-24 mb-3" />
-                <div className="h-3 bg-muted rounded w-full mb-2" />
-                <div className="h-3 bg-muted rounded w-3/4" />
+              <div key={i} className="rounded-lg border border-border/70 bg-card p-5 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-secondary/75" />
+                  <div className="space-y-1.5">
+                    <div className="h-3 bg-secondary/70 rounded w-24" />
+                    <div className="h-2.5 bg-secondary/50 rounded w-14" />
+                  </div>
+                </div>
+                <div className="h-3 bg-secondary/60 rounded w-full" />
+                <div className="h-3 bg-secondary/50 rounded w-3/4" />
               </div>
             ))}
           </div>
@@ -502,42 +540,65 @@ export default function CommunityPage() {
               const pickerOpen = openReactionPickerId === post.id;
 
               return (
-                <div
+                <article
                   id={post.id}
                   key={post.id}
-                  className="glass rounded-2xl p-5 hover:glow-border transition-all duration-300"
+                  className="rounded-lg border border-border/80 bg-card p-5 transition-colors duration-180 hover:border-border"
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <Link to={`/profile/${encodeURIComponent(post.username)}`}>
+                  <div className="flex items-center justify-between mb-3.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Link to={`/profile/${encodeURIComponent(post.username)}`} className="shrink-0">
                         <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs font-semibold hover:scale-110 transition-transform"
-                          style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center font-display text-xs transition-opacity duration-180 hover:opacity-85"
+                          style={{ backgroundColor: `${color}1f`, color, border: `1px solid ${color}38` }}
                         >
                           {(post.username[0] || "?").toUpperCase()}
                         </div>
                       </Link>
-                      <div>
+                      <div className="min-w-0">
                         <Link
                           to={`/profile/${encodeURIComponent(post.username)}`}
-                          className="hover:text-primary transition-colors"
+                          className="hover:text-primary transition-colors duration-180"
                         >
-                          <p className="font-ui text-sm font-medium">{post.username}</p>
+                          <p className="font-ui text-sm font-medium leading-tight truncate">{post.username}</p>
                         </Link>
-                        <p className="font-ui text-xs text-muted-foreground">{timeAgo(post.created_at)}</p>
+                        <p className="font-ui text-[11px] tabular-nums text-muted-foreground mt-0.5">
+                          {timeAgo(post.created_at)}
+                        </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       {isMyPost ? (
-                        <Button
-                          variant="gothic-ghost"
-                          size="icon-sm"
-                          onClick={() => deletePost(post.id)}
-                          aria-label="Delete post"
-                          className="text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        confirmDeleteId === post.id ? (
+                          <div className="flex items-center gap-1.5 animate-fade-in">
+                            <Button
+                              variant="gothic-destructive"
+                              size="sm"
+                              onClick={() => deletePost(post.id)}
+                              className="h-8 px-2.5 text-xs"
+                            >
+                              Delete
+                            </Button>
+                            <Button
+                              variant="gothic-ghost"
+                              size="sm"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="h-8 px-2 text-xs"
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="gothic-ghost"
+                            size="icon-sm"
+                            onClick={() => setConfirmDeleteId(post.id)}
+                            aria-label="Delete post"
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </Button>
+                        )
                       ) : (
                         <>
                           <Button
@@ -576,91 +637,92 @@ export default function CommunityPage() {
                     </div>
                   </div>
 
-                  <p className="font-body text-base leading-relaxed mb-4 whitespace-pre-wrap break-words">
+                  <p className="font-body text-[15px] leading-7 text-foreground/95 mb-4 whitespace-pre-wrap break-words max-w-[65ch]">
                     {post.content}
                   </p>
 
                   {post.tags && post.tags.length > 0 && (
-                    <div className="flex gap-2 flex-wrap mb-4">
+                    <div className="flex items-center gap-2.5 flex-wrap mb-4 font-ui text-xs text-primary/85">
                       {post.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="font-ui text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20"
-                        >
-                          #{tag}
-                        </span>
+                        <span key={tag}>#{tag}</span>
                       ))}
                     </div>
                   )}
 
                   {/* Accessible click-toggle emoji reactions row */}
-                  <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                    {activeReactions.map((r) => (
-                      <button
-                        key={r.emoji}
-                        type="button"
-                        onClick={() => user && toggleReaction(post.id, r.emoji)}
-                        className={`flex items-center gap-1 px-2 py-0.5 rounded-full font-ui text-xs transition-all duration-150 border ${
-                          r.reacted
-                            ? "bg-primary/20 border-primary/40 text-primary scale-105"
-                            : "bg-muted/50 border-border/30 text-muted-foreground hover:border-primary/30"
-                        }`}
-                      >
-                        <span>{r.emoji}</span>
-                        <span>{r.count}</span>
-                      </button>
-                    ))}
-                    {user && (
-                      <div className="relative">
+                  {(activeReactions.length > 0 || user) && (
+                    <div className="flex flex-wrap items-center gap-1.5 mb-3.5">
+                      {activeReactions.map((r) => (
                         <button
+                          key={r.emoji}
                           type="button"
-                          aria-label="Add reaction"
-                          aria-expanded={pickerOpen}
-                          onClick={() => setOpenReactionPickerId(pickerOpen ? null : post.id)}
-                          className="flex items-center gap-1 px-2 py-0.5 rounded-full font-ui text-xs border border-dashed border-border/40 text-muted-foreground hover:border-primary/40 hover:text-primary transition-all duration-150"
+                          onClick={() => user && toggleReaction(post.id, r.emoji)}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-ui text-xs tabular-nums transition-colors duration-180 border ${
+                            r.reacted
+                              ? "bg-primary/14 border-primary/40 text-primary"
+                              : "bg-secondary/50 border-border/65 text-muted-foreground hover:border-primary/35 hover:text-foreground"
+                          }`}
                         >
-                          <Sparkles className="w-3 h-3" />
+                          <span>{r.emoji}</span>
+                          <span>{r.count}</span>
                         </button>
-                        {pickerOpen && (
-                          <div className="absolute bottom-full left-0 mb-2 flex gap-1 glass rounded-xl p-2 border border-primary/20 z-20 shadow-elevated">
-                            {REACTION_EMOJIS.map((emoji) => (
-                              <button
-                                key={emoji}
-                                type="button"
-                                onClick={() => toggleReaction(post.id, emoji)}
-                                className={`w-7 h-7 flex items-center justify-center rounded-lg text-base hover:bg-primary/20 transition-all ${
-                                  postReactions[emoji]?.reacted ? "bg-primary/20" : ""
-                                }`}
-                              >
-                                {emoji}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                      ))}
+                      {user && (
+                        <div className="relative">
+                          <button
+                            type="button"
+                            aria-label="Add reaction"
+                            aria-expanded={pickerOpen}
+                            onClick={() => setOpenReactionPickerId(pickerOpen ? null : post.id)}
+                            className="flex items-center justify-center h-7 w-7 rounded-md border border-dashed border-border/70 text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors duration-180"
+                          >
+                            <SmilePlus className="w-3.5 h-3.5" />
+                          </button>
+                          {pickerOpen && (
+                            <div
+                              role="menu"
+                              className="absolute bottom-full left-0 mb-2 flex gap-1 surface-elevated rounded-lg p-1.5 z-20 origin-bottom-left animate-popover-in"
+                            >
+                              {REACTION_EMOJIS.map((emoji) => (
+                                <button
+                                  key={emoji}
+                                  type="button"
+                                  aria-label={`React with ${emoji}`}
+                                  onClick={() => toggleReaction(post.id, emoji)}
+                                  className={`w-8 h-8 flex items-center justify-center rounded-md text-base hover:bg-secondary transition-colors duration-180 ${
+                                    postReactions[emoji]?.reacted ? "bg-primary/18" : ""
+                                  }`}
+                                >
+                                  {emoji}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Action row */}
-                  <div className="flex items-center gap-4 pt-3 border-t border-border/20">
+                  <div className="flex items-center gap-5 pt-3 border-t border-border/65">
                     <button
                       type="button"
                       onClick={() => toggleLike(post)}
-                      className={`flex items-center gap-1.5 font-ui text-xs transition-all duration-200 ${
-                        liked ? "text-accent scale-110" : "text-muted-foreground hover:text-foreground"
+                      className={`flex items-center gap-1.5 py-1 font-ui text-xs tabular-nums transition-colors duration-180 ${
+                        liked ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <Heart className={`w-4 h-4 transition-all ${liked ? "fill-accent text-accent" : ""}`} />
-                      {post.like_count}
+                      <Heart className={`w-4 h-4 ${liked ? "fill-primary text-primary" : ""}`} strokeWidth={1.6} />
+                      {post.like_count ?? 0}
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleComments(post.id)}
-                      className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      className="flex items-center gap-1.5 py-1 font-ui text-xs tabular-nums text-muted-foreground hover:text-foreground transition-colors duration-180"
                     >
-                      <MessageCircle className="w-4 h-4" />
-                      {post.comment_count}
-                      {commentsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                      <MessageCircle className="w-4 h-4" strokeWidth={1.6} />
+                      {post.comment_count ?? 0}
+                      {commentsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
                     <button
                       type="button"
@@ -672,46 +734,53 @@ export default function CommunityPage() {
                           .then(() => toast({ title: "Link copied" }))
                           .catch(() => toast({ title: "Could not copy link", variant: "destructive" }));
                       }}
-                      className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto"
+                      className="flex items-center gap-1.5 py-1 font-ui text-xs text-muted-foreground hover:text-foreground transition-colors duration-180 ml-auto"
                     >
-                      <Share className="w-3.5 h-3.5" />
+                      <Share className="w-3.5 h-3.5" strokeWidth={1.6} />
                       Share
                     </button>
                   </div>
 
                   {/* Comments */}
                   {commentsOpen && (
-                    <div className="mt-4 pt-4 border-t border-border/20 space-y-3">
+                    <div className="mt-4 pt-4 border-t border-border/65 space-y-3 animate-fade-in">
                       {postComments.length === 0 ? (
-                        <p className="font-body text-xs text-muted-foreground">No replies yet.</p>
+                        <p className="font-body text-xs text-muted-foreground">No replies yet. Add the first thought.</p>
                       ) : (
-                        postComments.map((c) => (
-                          <div key={c.id} className="flex gap-2.5 text-sm">
-                            <span className="font-ui text-xs font-medium text-primary shrink-0">{c.username}</span>
-                            <p className="font-body text-xs text-foreground/90 flex-1 break-words">{c.content}</p>
-                            <span className="font-ui text-[10px] text-muted-foreground/60 shrink-0">
-                              {timeAgo(c.created_at)}
-                            </span>
-                          </div>
-                        ))
+                        <div className="divide-y divide-border/50">
+                          {postComments.map((c) => (
+                            <div key={c.id} className="flex gap-2.5 py-2.5 first:pt-0 text-sm">
+                              <span className="font-ui text-xs font-medium text-primary shrink-0">{c.username}</span>
+                              <p className="font-body text-xs leading-relaxed text-foreground/90 flex-1 break-words">
+                                {c.content}
+                              </p>
+                              <span className="font-ui text-[11px] tabular-nums text-muted-foreground/65 shrink-0">
+                                {timeAgo(c.created_at)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       )}
                       {user && (
-                        <div className="flex gap-2 pt-1">
+                        <div className="flex gap-2 pt-1.5">
                           <input
+                            name="reply"
+                            autoComplete="off"
+                            aria-label="Write a reply"
                             value={commentInputs[post.id] ?? ""}
                             onChange={(e) =>
                               setCommentInputs((ci) => ({ ...ci, [post.id]: e.target.value }))
                             }
                             onKeyDown={(e) => e.key === "Enter" && submitComment(post.id)}
-                            placeholder="Write a reply..."
-                            className="flex-1 bg-muted/50 border border-border/50 rounded-lg px-3 py-1.5 font-body text-xs focus:outline-none focus:border-primary/50 text-foreground placeholder:text-muted-foreground"
+                            placeholder="Write a reply…"
+                            className="flex-1 h-10 bg-secondary/45 border border-border/80 rounded-md px-3 font-body text-xs focus:outline-none focus:border-primary/60 text-foreground placeholder:text-muted-foreground"
                           />
                           <Button
                             variant="gothic"
-                            size="icon-sm"
+                            size="icon"
                             onClick={() => submitComment(post.id)}
                             disabled={!(commentInputs[post.id] ?? "").trim()}
-                            className="h-8 w-8"
+                            className="h-10 w-10 shrink-0"
                             aria-label="Send reply"
                           >
                             <Send className="w-3.5 h-3.5" />
@@ -720,21 +789,27 @@ export default function CommunityPage() {
                       )}
                     </div>
                   )}
-                </div>
+                </article>
               );
             })}
 
             {sortedPosts.length === 0 && (
-              <div className="text-center py-20 text-muted-foreground">
+              <div className="border-y border-border/80 py-16 text-center max-w-md mx-auto space-y-2.5">
                 {activeTab === "waiting" ? (
                   <>
-                    <Inbox className="w-10 h-10 mx-auto mb-4 opacity-30" />
-                    <p className="font-body">Every post has a reply. Nicely done.</p>
+                    <Inbox className="w-7 h-7 mx-auto text-muted-foreground/50" strokeWidth={1.4} />
+                    <h2 className="font-display text-2xl text-foreground">Every note has an answer.</h2>
+                    <p className="font-body text-sm text-muted-foreground">
+                      Nothing is waiting for a first reply right now.
+                    </p>
                   </>
                 ) : (
                   <>
-                    <Moon className="w-10 h-10 mx-auto mb-4 opacity-30 animate-float" />
-                    <p className="font-body">The board is quiet. Be the first to speak.</p>
+                    <Moon className="w-7 h-7 mx-auto text-muted-foreground/50" strokeWidth={1.4} />
+                    <h2 className="font-display text-2xl text-foreground">The board is quiet.</h2>
+                    <p className="font-body text-sm text-muted-foreground">
+                      Leave a thought tonight for the next person passing through.
+                    </p>
                   </>
                 )}
               </div>
