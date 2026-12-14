@@ -8,9 +8,55 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { getAllRooms, saveCustomRoom, slugifyRoomName, type RoomDefinition } from "@/lib/rooms";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowRight, Bot, Clock, Globe, Plus, Search, X } from "lucide-react";
+import { ArrowRight, Bot, ChevronDown, Clock, Globe, Plus, Search, X } from "lucide-react";
 
 const INTERESTS = ["All", "Philosophy", "Music", "Anime", "Gaming", "Tech", "Lifestyle"];
+
+function RoomCard({
+  room,
+  activityText,
+}: {
+  room: RoomDefinition;
+  activityText: string;
+}) {
+  return (
+    <Link to={`/rooms/${room.id}`} className="group block h-full min-w-0">
+      <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
+        <div className="flex items-start gap-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
+            <room.icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-ui text-base font-medium leading-snug">{room.name}</h3>
+            <p className="mt-1.5 font-body text-sm leading-6 text-muted-foreground">
+              {room.description}
+            </p>
+            <p
+              className="mt-3 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
+              aria-label={`${room.name} activity`}
+            >
+              <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              {activityText}
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/65 pt-3.5 font-ui text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+            {room.isCustom ? "Custom room" : "Public room"}
+          </span>
+          <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-200 group-hover:text-primary">
+            Enter room
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
+        </div>
+      </article>
+    </Link>
+  );
+}
 
 export default function RoomsPage() {
   const navigate = useNavigate();
@@ -18,6 +64,7 @@ export default function RoomsPage() {
   const [rooms, setRooms] = useState<RoomDefinition[]>(() => getAllRooms());
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [moreRoomsOpen, setMoreRoomsOpen] = useState(false);
   const [lastReplyByRoom, setLastReplyByRoom] = useState<Record<string, string | null>>({});
   const [activityState, setActivityState] = useState<"loading" | "ready" | "error">(
     isSupabaseConfigured ? "loading" : "ready",
@@ -131,17 +178,41 @@ export default function RoomsPage() {
     return matchesSearch && matchesFilter;
   });
 
-  const spotlightRooms =
-    activityState === "ready"
-      ? rooms
-          .map((room) => ({ room, lastReply: lastReplyByRoom[room.id] ?? null }))
-          .filter((item) => Boolean(item.lastReply))
-          .sort(
-            (a, b) =>
-              new Date(b.lastReply as string).getTime() - new Date(a.lastReply as string).getTime(),
-          )
-          .slice(0, 3)
-      : [];
+  const isFiltering = search.trim().length > 0 || activeFilter !== "All";
+
+  const lateNightRoom = rooms.find((room) => room.id === "late-night");
+  const afterHoursRoom = rooms.find((room) => room.id === "after-hours");
+  const nightMusicRoom = rooms.find((room) => room.id === "night-music");
+
+  const mainRoom = (() => {
+    if (!lateNightRoom && !afterHoursRoom) return rooms[0] ?? null;
+    if (!lateNightRoom) return afterHoursRoom ?? null;
+    if (!afterHoursRoom) return lateNightRoom;
+
+    if (activityState === "ready") {
+      const lateNightReply = lastReplyByRoom[lateNightRoom.id];
+      const afterHoursReply = lastReplyByRoom[afterHoursRoom.id];
+      if (
+        afterHoursReply &&
+        (!lateNightReply ||
+          new Date(afterHoursReply).getTime() > new Date(lateNightReply).getTime())
+      ) {
+        return afterHoursRoom;
+      }
+    }
+
+    return lateNightRoom;
+  })();
+
+  const otherPrimaryCandidate =
+    mainRoom?.id === "after-hours" ? lateNightRoom : afterHoursRoom;
+  const secondaryRooms = [otherPrimaryCandidate, nightMusicRoom].filter(
+    (room): room is RoomDefinition => Boolean(room && room.id !== mainRoom?.id),
+  );
+  const featuredIds = new Set(
+    [mainRoom?.id, ...secondaryRooms.map((room) => room.id)].filter(Boolean),
+  );
+  const moreRooms = rooms.filter((room) => !featuredIds.has(room.id));
 
   return (
     <AppShell>
@@ -202,87 +273,152 @@ export default function RoomsPage() {
           ))}
         </div>
 
-        {spotlightRooms.length > 0 && (
-          <section className="mb-9" aria-label="Recently active rooms">
-            <h2 className="mb-3.5 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
-              Lately active
-            </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {spotlightRooms.map(({ room }) => (
-                <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-                  <article className="flex h-full flex-col rounded-lg border border-primary/25 bg-card p-4 transition-[border-color,background-color] duration-200 group-hover:border-primary/55 group-hover:bg-secondary/45">
-                    <div className="flex items-center gap-2.5">
-                      <room.icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
-                      <h3 className="min-w-0 truncate font-ui text-sm font-medium">{room.name}</h3>
-                    </div>
-                    <p
-                      className="mt-2.5 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
-                      aria-label={`${room.name} activity`}
-                    >
-                      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                      {activityLabel(room.id)}
-                    </p>
-                  </article>
-                </Link>
+        {isFiltering ? (
+          <>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {filtered.map((room) => (
+                <RoomCard key={room.id} room={room} activityText={activityLabel(room.id)} />
               ))}
             </div>
-          </section>
-        )}
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filtered.map((room) => (
-            <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-              <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
-                    <room.icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            {filtered.length === 0 && (
+              <div className="border-y border-border py-16 text-center text-muted-foreground">
+                <Search className="mx-auto mb-4 h-8 w-8 opacity-50" strokeWidth={1.4} aria-hidden="true" />
+                <p className="font-body">No rooms match that search.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setActiveFilter("All");
+                  }}
+                  className="mt-4 font-ui text-xs text-primary underline-offset-4 hover:underline"
+                >
+                  Clear search and filters
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="space-y-8">
+            {mainRoom && (
+              <section aria-label="Tonight's main room">
+                <p className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+                  Tonight&apos;s main room
+                </p>
+                <article className="group relative rounded-lg border border-primary/35 bg-card p-6 sm:p-7 transition-[border-color,background-color] duration-200 hover:border-primary/60 hover:bg-secondary/35">
+                  <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="flex items-start gap-4 min-w-0">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-secondary/75 text-primary">
+                        <mainRoom.icon className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="font-display text-2xl sm:text-3xl leading-snug text-foreground">
+                          {mainRoom.name}
+                        </h2>
+                        <p className="mt-2 max-w-2xl font-body text-sm sm:text-base leading-relaxed text-muted-foreground">
+                          {mainRoom.description}
+                        </p>
+                        <p
+                          className="mt-4 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
+                          aria-label={`${mainRoom.name} activity`}
+                        >
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-primary/80" strokeWidth={1.6} aria-hidden="true" />
+                          {activityLabel(mainRoom.id)}
+                        </p>
+                      </div>
+                    </div>
+                    <Button asChild variant="gothic" className="shrink-0 self-start sm:self-end">
+                      <Link to={`/rooms/${mainRoom.id}`} className="after:absolute after:inset-0">
+                        Join tonight&apos;s room
+                        <ArrowRight
+                          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </Button>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-ui text-base font-medium leading-snug">{room.name}</h2>
-                    <p className="mt-1.5 font-body text-sm leading-6 text-muted-foreground">
-                      {room.description}
-                    </p>
-                    <p
-                      className="mt-3 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
-                      aria-label={`${room.name} activity`}
-                    >
-                      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                      {activityLabel(room.id)}
-                    </p>
-                  </div>
+                </article>
+              </section>
+            )}
+
+            {secondaryRooms.length > 0 && (
+              <section aria-label="Also open tonight">
+                <h2 className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                  Also open tonight
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {secondaryRooms.map((room) => (
+                    <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
+                      <article className="flex h-full flex-col justify-between rounded-lg border border-border/80 bg-card p-4 sm:p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
+                        <div className="flex items-start gap-3.5">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
+                            <room.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="font-ui text-base font-medium leading-snug">{room.name}</h3>
+                            <p className="mt-1 font-body text-sm leading-relaxed text-muted-foreground">
+                              {room.shortDescription}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/65 pt-3 font-ui text-xs text-muted-foreground">
+                          <span
+                            className="flex items-center gap-1.5 tabular-nums"
+                            aria-label={`${room.name} activity`}
+                          >
+                            <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                            {activityLabel(room.id)}
+                          </span>
+                          <span className="flex items-center gap-1 text-foreground/80 transition-colors duration-200 group-hover:text-primary">
+                            Enter room
+                            <ArrowRight
+                              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          </span>
+                        </div>
+                      </article>
+                    </Link>
+                  ))}
                 </div>
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/65 pt-3.5 font-ui text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-                    {room.isCustom ? "Custom room" : "Public room"}
+              </section>
+            )}
+
+            {moreRooms.length > 0 && (
+              <section aria-label="More rooms">
+                <button
+                  type="button"
+                  aria-expanded={moreRoomsOpen}
+                  aria-controls="more-rooms-grid"
+                  onClick={() => setMoreRoomsOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between rounded-lg border border-border/80 bg-card/60 px-4 py-3 text-left transition-[border-color,background-color] duration-200 hover:border-primary/50 hover:bg-secondary/40"
+                >
+                  <span className="font-ui text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
+                    More rooms{" "}
+                    <span className="ml-1 tabular-nums text-muted-foreground/80">
+                      ({moreRooms.length})
+                    </span>
                   </span>
-                  <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-200 group-hover:text-primary">
-                    Enter room
-                    <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  <span className="flex items-center gap-1.5 font-ui text-xs text-muted-foreground">
+                    {moreRoomsOpen ? "Hide" : "Browse all"}
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        moreRoomsOpen ? "rotate-180" : ""
+                      }`}
                       aria-hidden="true"
                     />
                   </span>
-                </div>
-              </article>
-            </Link>
-          ))}
-        </div>
+                </button>
 
-        {filtered.length === 0 && (
-          <div className="border-y border-border py-16 text-center text-muted-foreground">
-            <Search className="mx-auto mb-4 h-8 w-8 opacity-50" strokeWidth={1.4} aria-hidden="true" />
-            <p className="font-body">No rooms match that search.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setActiveFilter("All");
-              }}
-              className="mt-4 font-ui text-xs text-primary underline-offset-4 hover:underline"
-            >
-              Clear search and filters
-            </button>
+                {moreRoomsOpen && (
+                  <div id="more-rooms-grid" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {moreRooms.map((room) => (
+                      <RoomCard key={room.id} room={room} activityText={activityLabel(room.id)} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         )}
 

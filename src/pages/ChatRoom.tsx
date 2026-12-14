@@ -14,6 +14,7 @@ import {
   Flag,
   Ban,
   Link2,
+  Check,
   ShieldAlert,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
@@ -57,8 +58,22 @@ export default function ChatRoom() {
   const [showMembers, setShowMembers] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showGuidelines, setShowGuidelines] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const copyResetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setLinkCopied(false);
+  }, [room?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -206,11 +221,24 @@ export default function ChatRoom() {
   };
 
   const handleCopyLink = () => {
+    setShowMenu(false);
+    if (!navigator.clipboard?.writeText) {
+      toast({ title: "Could not copy link", variant: "destructive" });
+      return;
+    }
     navigator.clipboard
       .writeText(window.location.href)
-      .then(() => toast({ title: "Room link copied" }))
+      .then(() => {
+        setLinkCopied(true);
+        if (copyResetTimerRef.current !== null) {
+          window.clearTimeout(copyResetTimerRef.current);
+        }
+        copyResetTimerRef.current = window.setTimeout(() => {
+          setLinkCopied(false);
+        }, 2500);
+        toast({ title: "Room link copied" });
+      })
       .catch(() => toast({ title: "Could not copy link", variant: "destructive" }));
-    setShowMenu(false);
   };
 
   const handleReportMessage = async (msg: Message) => {
@@ -411,6 +439,27 @@ export default function ChatRoom() {
                 <p className="font-body text-sm leading-relaxed text-muted-foreground">
                   Start with tonight&apos;s prompt or leave a thought in {room.name} for the next person awake.
                 </p>
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    variant="gothic-outline"
+                    size="sm"
+                    onClick={handleCopyLink}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    {linkCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        Link copied
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        Invite a friend
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             )}
 
