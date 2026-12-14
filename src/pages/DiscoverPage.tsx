@@ -9,7 +9,7 @@ import TierBanner from "@/components/TierBanner";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { SKILLS } from "@/lib/skillSystem";
 import { useAuth } from "@/contexts/AuthContext";
-import { getBlockedUserIds } from "@/lib/safety";
+import { getBlockedUserIds, syncBlockedUserIds } from "@/lib/safety";
 
 const FALLBACK_PROMPTS = [
   "What's a book, record, or game you wish you could experience again for the first time?",
@@ -60,6 +60,7 @@ export default function DiscoverPage() {
   const [search, setSearch] = useState("");
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [followLoading, setFollowLoading] = useState<Set<string>>(new Set());
+  const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -68,7 +69,10 @@ export default function DiscoverPage() {
     }
     void loadPeople();
     void loadConversationPrompts();
-    if (user) void loadFollowing();
+    if (user) {
+      void loadFollowing();
+      void syncBlockedUserIds(user.id).then(setBlockedIds);
+    }
   }, [user]);
 
   const loadConversationPrompts = async () => {
@@ -144,7 +148,6 @@ export default function DiscoverPage() {
 
   const nextPrompt = () => setPromptIndex((i) => (i + 1) % Math.max(conversationPrompts.length, 1));
 
-  const blockedIds = getBlockedUserIds();
   const filtered = profiles.filter((p) =>
     !blockedIds.has(p.user_id) && (
       !search ||

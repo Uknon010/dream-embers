@@ -7,7 +7,12 @@ import { ArrowLeft, Send, MessageCircle, Moon, Ban, Flag } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { blockUserId, getBlockedUserIds, submitSafetyReport } from "@/lib/safety";
+import {
+  blockUserAccount,
+  getBlockedUserIds,
+  submitSafetyReportRemote,
+  syncBlockedUserIds,
+} from "@/lib/safety";
 
 type DM = {
   id: string;
@@ -54,6 +59,17 @@ function DMConversation({ username }: { username: string }) {
   const [loading, setLoading] = useState(true);
   const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    void syncBlockedUserIds(user.id).then((synced) => {
+      if (active) setBlockedIds(synced);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user || !isSupabaseConfigured) {
@@ -213,13 +229,24 @@ function DMConversation({ username }: { username: string }) {
               size="icon-sm"
               title="Report conversation"
               aria-label="Report conversation"
-              onClick={() => {
-                submitSafetyReport({
-                  targetType: "dm",
-                  targetId: otherUser.id,
-                  targetUsername: otherUser.username,
-                  reason: "Reported direct message conversation",
-                });
+              onClick={async () => {
+                const result = await submitSafetyReportRemote(
+                  {
+                    targetType: "dm",
+                    targetId: otherUser.id,
+                    targetUsername: otherUser.username,
+                    reason: "Reported direct message conversation",
+                  },
+                  user?.id,
+                );
+                if (result.error) {
+                  toast({
+                    title: "Could not send report",
+                    description: result.error,
+                    variant: "destructive",
+                  });
+                  return;
+                }
                 toast({ title: "Conversation reported" });
               }}
             >
@@ -230,9 +257,15 @@ function DMConversation({ username }: { username: string }) {
               size="icon-sm"
               title={`Block ${otherUser.username}`}
               aria-label={`Block ${otherUser.username}`}
-              onClick={() => {
-                setBlockedIds(blockUserId(otherUser.id));
-                toast({ title: `Blocked ${otherUser.username}` });
+              onClick={async () => {
+                const result = await blockUserAccount(otherUser.id, user?.id);
+                setBlockedIds(result.blockedIds);
+                toast({
+                  title: `Blocked ${otherUser.username}`,
+                  description: result.error
+                    ? "Hidden on this device, but couldn't sync to your account yet."
+                    : undefined,
+                });
               }}
             >
               <Ban className="w-4 h-4 text-muted-foreground hover:text-destructive" />
@@ -337,7 +370,6 @@ function DMInbox() {
   const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
-  const blockedIds = getBlockedUserIds();
 
   useEffect(() => {
     if (!user || !isSupabaseConfigured) {
@@ -347,6 +379,7 @@ function DMInbox() {
 
     const loadConversations = async () => {
       setLoading(true);
+      const blockedIds = await syncBlockedUserIds(user.id);
       const { data } = await supabase
         .from("direct_messages")
         .select("*")

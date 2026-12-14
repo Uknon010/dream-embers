@@ -23,7 +23,12 @@ import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { blockUserId, getBlockedUserIds, submitSafetyReport } from "@/lib/safety";
+import {
+  blockUserAccount,
+  getBlockedUserIds,
+  submitSafetyReportRemote,
+  syncBlockedUserIds,
+} from "@/lib/safety";
 
 type Post = {
   id: string;
@@ -93,6 +98,17 @@ export default function CommunityPage() {
   const [openReactionPickerId, setOpenReactionPickerId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    void syncBlockedUserIds(user.id).then((synced) => {
+      if (active) setBlockedIds(synced);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!openReactionPickerId && !confirmDeleteId) return;
@@ -606,13 +622,28 @@ export default function CommunityPage() {
                             size="icon-sm"
                             aria-label="Report post"
                             title="Report post"
-                            onClick={() => {
-                              submitSafetyReport({
-                                targetType: "post",
-                                targetId: post.id,
-                                targetUsername: post.username,
-                                reason: "Reported from community board",
-                              });
+                            onClick={async () => {
+                              if (isSupabaseConfigured && !user) {
+                                toast({ title: "Sign in to report posts" });
+                                return;
+                              }
+                              const result = await submitSafetyReportRemote(
+                                {
+                                  targetType: "post",
+                                  targetId: post.id,
+                                  targetUsername: post.username,
+                                  reason: "Reported from community board",
+                                },
+                                user?.id,
+                              );
+                              if (result.error) {
+                                toast({
+                                  title: "Could not send report",
+                                  description: result.error,
+                                  variant: "destructive",
+                                });
+                                return;
+                              }
                               toast({ title: "Post reported" });
                             }}
                             className="text-muted-foreground hover:text-destructive"
@@ -624,9 +655,15 @@ export default function CommunityPage() {
                             size="icon-sm"
                             aria-label={`Block ${post.username}`}
                             title={`Block ${post.username}`}
-                            onClick={() => {
-                              setBlockedIds(blockUserId(post.user_id));
-                              toast({ title: `Blocked ${post.username}` });
+                            onClick={async () => {
+                              const result = await blockUserAccount(post.user_id, user?.id);
+                              setBlockedIds(result.blockedIds);
+                              toast({
+                                title: `Blocked ${post.username}`,
+                                description: result.error
+                                  ? "Hidden on this device, but couldn't sync to your account yet."
+                                  : undefined,
+                              });
                             }}
                             className="text-muted-foreground hover:text-destructive"
                           >

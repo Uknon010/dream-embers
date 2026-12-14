@@ -35,7 +35,8 @@ function formatNow() {
 
 export default function BotPage() {
   const { toast } = useToast();
-  const { profile, session } = useAuth();
+  const { user, profile, session } = useAuth();
+  const requiresAuth = isSupabaseConfigured && !user;
   const [unansweredPost, setUnansweredPost] = useState<{
     id: string;
     content: string;
@@ -95,6 +96,14 @@ export default function BotPage() {
   const sendMessage = async (text?: string, isRetry = false) => {
     const content = (text ?? input).trim();
     if (!content || isStreaming) return;
+    if (isSupabaseConfigured && !session?.access_token) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to chat with Aether.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setLastFailedPrompt(null);
 
@@ -133,23 +142,27 @@ export default function BotPage() {
     const botTime = formatNow();
 
     try {
+      const authHeaders: Record<string, string> = session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : {};
+
       let resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...authHeaders,
         },
         body: JSON.stringify({ messages: historyBase }),
         signal: controller.signal,
       });
 
       // Fallback to Supabase Edge Function if hosted statically without /api/aether-chat
-      if ((resp.status === 404 || resp.status === 405) && isSupabaseConfigured && SUPABASE_CHAT_URL) {
-        const bearer = session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+      if ((resp.status === 404 || resp.status === 405) && isSupabaseConfigured && SUPABASE_CHAT_URL && session?.access_token) {
         resp = await fetch(SUPABASE_CHAT_URL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+            Authorization: `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({ messages: historyBase }),
           signal: controller.signal,
@@ -312,7 +325,7 @@ export default function BotPage() {
               key={prompt}
               type="button"
               onClick={() => sendMessage(prompt)}
-              disabled={isStreaming}
+              disabled={isStreaming || requiresAuth}
               className="flex-shrink-0 px-3 py-1 rounded-full glass border border-border/40 hover:border-primary/40 font-ui text-xs text-muted-foreground hover:text-foreground transition-all duration-200 disabled:opacity-50"
             >
               {prompt}
@@ -428,34 +441,45 @@ export default function BotPage() {
           className="glass border-t border-border/30 px-4 py-3"
           style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
-          <div className="flex gap-2 items-end">
-            <div className="flex-1">
-              <Input
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
-                placeholder="Ask Aether anything..."
-                disabled={isStreaming}
-                className="bg-muted/50 border-border/50 focus:border-primary/50 font-body"
-              />
+          {requiresAuth ? (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-1">
+              <p className="font-body text-sm text-muted-foreground">
+                Sign in to chat with Aether.
+              </p>
+              <Button asChild variant="gothic" size="sm">
+                <Link to="/login">Sign in</Link>
+              </Button>
             </div>
-            <Button
-              variant="gothic"
-              size="icon-sm"
-              onClick={() => sendMessage()}
-              disabled={!input.trim() || isStreaming}
-              className="h-9 w-9 flex-shrink-0"
-              title="Send message"
-              aria-label="Send message"
-            >
-              {isStreaming ? (
-                <div className="w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
-            </Button>
-          </div>
+          ) : (
+            <div className="flex gap-2 items-end">
+              <div className="flex-1">
+                <Input
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
+                  placeholder="Ask Aether anything…"
+                  disabled={isStreaming}
+                  className="bg-muted/50 border-border/50 focus:border-primary/50 font-body"
+                />
+              </div>
+              <Button
+                variant="gothic"
+                size="icon-sm"
+                onClick={() => sendMessage()}
+                disabled={!input.trim() || isStreaming}
+                className="h-9 w-9 flex-shrink-0"
+                title="Send message"
+                aria-label="Send message"
+              >
+                {isStreaming ? (
+                  <div className="w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
+          )}
           <p className="font-ui text-xs text-muted-foreground/40 text-center mt-2 flex items-center justify-center gap-1">
             <Sparkles className="w-2.5 h-2.5" />
             Powered by Google Gemini

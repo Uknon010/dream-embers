@@ -20,7 +20,12 @@ import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { findRoomById } from "@/lib/rooms";
-import { blockUserId, getBlockedUserIds, submitSafetyReport } from "@/lib/safety";
+import {
+  blockUserAccount,
+  getBlockedUserIds,
+  submitSafetyReportRemote,
+  syncBlockedUserIds,
+} from "@/lib/safety";
 
 type Message = {
   id: string;
@@ -54,6 +59,17 @@ export default function ChatRoom() {
   const [showGuidelines, setShowGuidelines] = useState(false);
   const [blockedIds, setBlockedIds] = useState<Set<string>>(() => getBlockedUserIds());
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    void syncBlockedUserIds(user.id).then((synced) => {
+      if (active) setBlockedIds(synced);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!showMenu && !showMembers && !showGuidelines) return;
@@ -197,25 +213,42 @@ export default function ChatRoom() {
     setShowMenu(false);
   };
 
-  const handleReportMessage = (msg: Message) => {
-    submitSafetyReport({
-      targetType: "message",
-      targetId: msg.id,
-      targetUsername: msg.username,
-      reason: `Reported from room ${room.id}`,
-    });
+  const handleReportMessage = async (msg: Message) => {
+    if (isSupabaseConfigured && !user) {
+      toast({ title: "Sign in to report messages" });
+      return;
+    }
+    const result = await submitSafetyReportRemote(
+      {
+        targetType: "message",
+        targetId: msg.id,
+        targetUsername: msg.username,
+        reason: `Reported from room ${room.id}`,
+      },
+      user?.id,
+    );
+    if (result.error) {
+      toast({
+        title: "Could not send report",
+        description: result.error,
+        variant: "destructive",
+      });
+      return;
+    }
     toast({
       title: "Message reported",
       description: `Thanks for helping keep ${room.name} respectful.`,
     });
   };
 
-  const handleBlockUser = (userId: string, username: string) => {
-    const next = blockUserId(userId);
-    setBlockedIds(next);
+  const handleBlockUser = async (userId: string, username: string) => {
+    const result = await blockUserAccount(userId, user?.id);
+    setBlockedIds(result.blockedIds);
     toast({
       title: `Blocked ${username}`,
-      description: "Their messages are now hidden from your view.",
+      description: result.error
+        ? "Hidden on this device, but couldn't sync to your account yet."
+        : "Their messages are now hidden across your devices.",
     });
   };
 
