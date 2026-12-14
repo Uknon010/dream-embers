@@ -46,7 +46,7 @@ describe("BotPage", () => {
     expect(screen.getByText(/Hi, I'm Aether/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "What room suits a quiet night?" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Who might need a reply today?" })).toBeInTheDocument();
-    expect(await screen.findByText(/No unanswered posts right now/)).toBeInTheDocument();
+    expect(await screen.findByText(/Human conversations/)).toBeInTheDocument();
   });
 
   it("links the Find someone to reply to action to an unanswered community post", async () => {
@@ -63,10 +63,10 @@ describe("BotPage", () => {
 
     renderBot();
 
-    expect(await screen.findByText("Find someone to reply to")).toBeInTheDocument();
+    expect(await screen.findByText("Waiting for a reply from mara")).toBeInTheDocument();
     const link = await screen.findByRole("link", { name: /Reply/i });
     expect(link).toHaveAttribute("href", "/community?post=post-1");
-    expect(screen.getByText(/mara:/)).toBeInTheDocument();
+    expect(screen.getByText("A quiet post waiting for a reply")).toBeInTheDocument();
   });
 
   it("falls back to the community board when no unanswered post is available", async () => {
@@ -75,7 +75,7 @@ describe("BotPage", () => {
 
     renderBot();
 
-    expect(await screen.findByText(/No unanswered posts right now/)).toBeInTheDocument();
+    expect(await screen.findByText(/Human conversations/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Visit board/i })).toHaveAttribute("href", "/community");
   });
 });

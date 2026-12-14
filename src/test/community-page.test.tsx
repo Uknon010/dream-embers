@@ -87,7 +87,7 @@ describe("CommunityPage", () => {
     expect(await screen.findByText("A post waiting for a reply")).toBeInTheDocument();
     expect(screen.getByText("A post already answered")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Waiting for a reply/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Waiting for a reply/i }));
 
     await waitFor(() => {
       expect(screen.queryByText("A post already answered")).not.toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("CommunityPage", () => {
     expect(await screen.findByText("A post waiting for a reply")).toBeInTheDocument();
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
     expect(await screen.findByText("An earlier reply")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Add a comment...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Write a reply…")).toBeInTheDocument();
   });
 
   it("shows the quick one-line check-in and after-work prompt chips", async () => {
