@@ -195,7 +195,7 @@
   }
 
   .animate-fade-in {
-    animation: fadeIn 0.4s ease-out forwards;
+    animation: fadeIn 200ms var(--ease-out) forwards;
   }
 
   .animate-float {
@@ -221,8 +221,14 @@
 }
 
 @keyframes fadeIn {
-  from { transform: translateY(12px); }
-  to { transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes float {
@@ -257,6 +263,13 @@ a, button, input, textarea, select {
 p, blockquote {
   text-wrap: pretty;
 }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 .animate-popover-in {
   animation: popoverIn 160ms var(--ease-out) forwards;
 }
@@ -269,7 +282,14 @@ p, blockquote {
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in, .animate-popover-in {
+  .animate-fade-in, .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.animate-popover-in {
     animation: fadeOnly 150ms ease forwards !important;
     transform: none !important;
   }

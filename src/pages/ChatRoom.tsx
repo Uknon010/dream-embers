@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EXIT_QUICK, SPRING_SETTLE, SPRING_SNAPPY } from "@/lib/motion";
 import {
   Send,
   Users,
@@ -330,34 +332,40 @@ export default function ChatRoom() {
               >
                 <MoreVertical className="w-4 h-4" />
               </Button>
-              {showMenu && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-11 z-30 w-48 surface-elevated rounded-lg p-1.5 origin-top-right animate-popover-in"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleCopyLink}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-200"
+              <AnimatePresence>
+                {showMenu && (
+                  <motion.div
+                    key="room-options-menu"
+                    role="menu"
+                    initial={{ opacity: 0, scale: 0.94, y: -6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0, transition: SPRING_SNAPPY }}
+                    exit={{ opacity: 0, scale: 0.95, y: -4, transition: EXIT_QUICK }}
+                    className="absolute right-0 top-11 z-30 w-48 surface-elevated rounded-lg p-1.5 origin-top-right"
                   >
-                    <Link2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-                    Copy room link
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setShowGuidelines(true);
-                      setShowMenu(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-200"
-                  >
-                    <ShieldAlert className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-                    Room guidelines
-                  </button>
-                </div>
-              )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleCopyLink}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-200"
+                    >
+                      <Link2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                      Copy room link
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowGuidelines(true);
+                        setShowMenu(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md font-ui text-xs text-foreground hover:bg-secondary/80 text-left transition-colors duration-200"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                      Room guidelines
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>
@@ -373,8 +381,15 @@ export default function ChatRoom() {
         </div>
 
         {/* Active Speakers Drawer */}
-        {showMembers && (
-          <div className="border-b border-border/80 bg-card/95 animate-fade-in">
+        <AnimatePresence>
+          {showMembers && (
+            <motion.div
+              key="speakers-drawer"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0, transition: SPRING_SETTLE }}
+              exit={{ opacity: 0, y: -6, transition: EXIT_QUICK }}
+              className="border-b border-border/80 bg-card/95"
+            >
             <div className="max-w-3xl mx-auto px-4 sm:px-5 py-3.5">
               <div className="flex items-center justify-between mb-2.5">
                 <p className="font-ui text-xs text-muted-foreground tabular-nums">
@@ -406,8 +421,9 @@ export default function ChatRoom() {
                 </div>
               )}
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Messages */}
         <div
@@ -431,7 +447,12 @@ export default function ChatRoom() {
             )}
 
             {!loading && visibleMessages.length === 0 && (
-              <div className="py-16 sm:py-24 text-center max-w-md mx-auto space-y-3">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={SPRING_SETTLE}
+                className="py-16 sm:py-24 text-center max-w-md mx-auto space-y-3"
+              >
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-card text-primary/70">
                   <Hash className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
                 </div>
@@ -460,14 +481,21 @@ export default function ChatRoom() {
                     )}
                   </Button>
                 </div>
-              </div>
+              </motion.div>
             )}
 
-            {visibleMessages.map((msg) => {
+            {visibleMessages.map((msg, idx) => {
               const isMe = msg.user_id === user?.id;
               const color = colorForUser(msg.user_id);
+              const staggerDelay = idx < 10 ? idx * 0.02 : 0;
               return (
-                <div key={msg.id} className={`group flex gap-3 animate-fade-in ${isMe ? "flex-row-reverse" : ""}`}>
+                <motion.div
+                  key={msg.id}
+                  initial={{ opacity: 0, x: isMe ? 12 : -12, y: 10 }}
+                  animate={{ opacity: 1, x: 0, y: 0 }}
+                  transition={{ ...SPRING_SETTLE, delay: staggerDelay }}
+                  className={`group flex gap-3 ${isMe ? "flex-row-reverse" : ""}`}
+                >
                   <Link
                     to={`/profile/${encodeURIComponent(msg.username)}`}
                     className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-display text-xs transition-opacity duration-200 hover:opacity-85"
@@ -517,7 +545,7 @@ export default function ChatRoom() {
                       {new Date(msg.created_at).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
             <div ref={messagesEndRef} />
@@ -530,21 +558,31 @@ export default function ChatRoom() {
           style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
           <div className="max-w-3xl mx-auto px-3 sm:px-5 pt-3">
-            {showEmojiHint && user && (
-              <div className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar pb-1 animate-fade-in">
-                {EMOJI_SHORTCUTS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    aria-label={`Insert ${emoji}`}
-                    onClick={() => setInput((prev) => prev + emoji)}
-                    className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md hover:bg-secondary text-base transition-colors duration-200"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            )}
+            <AnimatePresence>
+              {showEmojiHint && user && (
+                <motion.div
+                  key="emoji-tray"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0, transition: SPRING_SNAPPY }}
+                  exit={{ opacity: 0, y: 6, transition: EXIT_QUICK }}
+                  className="flex gap-1 mb-2.5 overflow-x-auto no-scrollbar pb-1"
+                >
+                  {EMOJI_SHORTCUTS.map((emoji) => (
+                    <motion.button
+                      key={emoji}
+                      type="button"
+                      whileTap={{ scale: 0.88 }}
+                      transition={SPRING_SNAPPY}
+                      aria-label={`Insert ${emoji}`}
+                      onClick={() => setInput((prev) => prev + emoji)}
+                      className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md hover:bg-secondary text-base transition-colors duration-200"
+                    >
+                      {emoji}
+                    </motion.button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div className="flex gap-2 items-center">
               {user && (
                 <Button
@@ -573,17 +611,24 @@ export default function ChatRoom() {
                   className="h-11 bg-secondary/45 border-border/80 focus:border-primary/60 font-body text-sm pr-4"
                 />
               </div>
-              <Button
-                variant="gothic"
-                size="icon"
-                onClick={() => sendMessage()}
-                disabled={!input.trim() || !user || sending}
-                className="h-11 w-11 flex-shrink-0"
-                title="Send message"
-                aria-label="Send message"
+              <motion.div
+                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.03 }}
+                transition={SPRING_SNAPPY}
+                className="flex-shrink-0"
               >
-                <Send className="w-4 h-4" aria-hidden="true" />
-              </Button>
+                <Button
+                  variant="gothic"
+                  size="icon"
+                  onClick={() => sendMessage()}
+                  disabled={!input.trim() || !user || sending}
+                  className="h-11 w-11"
+                  title="Send message"
+                  aria-label="Send message"
+                >
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                </Button>
+              </motion.div>
             </div>
             {!user && (
               <p className="font-ui text-xs text-muted-foreground text-center mt-2.5">
@@ -597,33 +642,44 @@ export default function ChatRoom() {
         </div>
 
         {/* Room Guidelines Modal */}
-        {showGuidelines && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="room-guidelines-title"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 overscroll-contain"
-          >
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="Close room guidelines"
-              className="absolute inset-0 bg-background/85 backdrop-blur-sm cursor-default"
-              onClick={() => setShowGuidelines(false)}
-            />
-            <div className="relative surface-elevated rounded-lg p-6 w-full max-w-md overscroll-contain animate-popover-in">
-              <h2 id="room-guidelines-title" className="font-display text-2xl mb-3">Vesper room guidelines</h2>
-              <ul className="space-y-2.5 font-body text-sm leading-relaxed text-muted-foreground mb-6 list-disc pl-5">
-                <li>Keep conversation thoughtful and respectful—no harassment, hate speech, or spam.</li>
-                <li>Protect your privacy; never share sensitive personal or financial information.</li>
-                <li>Use the flag or block controls next to any message to hide disruptive users.</li>
-              </ul>
-              <Button variant="gothic-outline" size="sm" onClick={() => setShowGuidelines(false)} className="w-full">
-                Got it
-              </Button>
-            </div>
-          </div>
-        )}
+        <AnimatePresence>
+          {showGuidelines && (
+            <motion.div
+              key="room-guidelines-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="room-guidelines-title"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.16 } }}
+              exit={{ opacity: 0, transition: EXIT_QUICK }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 overscroll-contain"
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Close room guidelines"
+                className="absolute inset-0 bg-background/85 backdrop-blur-sm cursor-default"
+                onClick={() => setShowGuidelines(false)}
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0, transition: SPRING_SETTLE }}
+                exit={{ opacity: 0, scale: 0.96, y: 8, transition: EXIT_QUICK }}
+                className="relative surface-elevated rounded-lg p-6 w-full max-w-md overscroll-contain"
+              >
+                <h2 id="room-guidelines-title" className="font-display text-2xl mb-3">Vesper room guidelines</h2>
+                <ul className="space-y-2.5 font-body text-sm leading-relaxed text-muted-foreground mb-6 list-disc pl-5">
+                  <li>Keep conversation thoughtful and respectful—no harassment, hate speech, or spam.</li>
+                  <li>Protect your privacy; never share sensitive personal or financial information.</li>
+                  <li>Use the flag or block controls next to any message to hide disruptive users.</li>
+                </ul>
+                <Button variant="gothic-outline" size="sm" onClick={() => setShowGuidelines(false)} className="w-full">
+                  Got it
+                </Button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </AppShell>
   );

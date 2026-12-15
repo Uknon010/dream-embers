@@ -3,7 +3,8 @@ import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Moon, Lock, Eye, EyeOff, AlertCircle, CheckCircle } from "lucide-react";
+import { Lock, Eye, EyeOff, AlertCircle, CheckCircle } from "lucide-react";
+import { VesperMark } from "@/components/VesperMark";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 
 export default function ResetPasswordPage() {
@@ -78,9 +79,11 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
       <div className="w-full max-w-md relative animate-fade-in">
         <div className="text-center mb-10">
-          <Link to="/" className="inline-flex items-center gap-2 mb-6">
-            <Moon className="w-6 h-6 text-primary" strokeWidth={1.6} />
-            <span className="font-display text-2xl gradient-text">Vesper</span>
+          <Link to="/" className="inline-flex items-center gap-2.5 mb-6 group" aria-label="Vesper home">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
+              <VesperMark className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <span translate="no" className="font-display text-2xl leading-none tracking-tight">Vesper</span>
           </Link>
           <h1 className="font-display text-3xl font-semibold mb-2">Set New Password</h1>
           <p className="font-body text-muted-foreground">Choose a strong password for your account.</p>

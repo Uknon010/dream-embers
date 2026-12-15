@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vesper — 60 FPS Motion Promo (d3motion.pro)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-app: #111010;
+      --bg-card: #161413;
+      --bg-elevated: #1c1917;
+      --bg-tile: #211d1b;
+      --border: rgba(236, 230, 220, 0.12);
+      --border-strong: rgba(236, 230, 220, 0.2);
+      --text-primary: #ece6dc;
+      --text-secondary: #a89f93;
+      --text-muted: #787066;
+      --accent: #d4845a;
+      --accent-soft: rgba(212, 132, 90, 0.14);
+      --accent-border: rgba(212, 132, 90, 0.36);
+      --font-display: "Newsreader", Georgia, serif;
+      --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: #090909;
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.preview-mode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.export-mode {
+      display: block;
+      background: var(--bg-app);
+    }
+
+    #viewport-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    body.export-mode #viewport-shell {
+      width: 1080px;
+      height: 1920px;
+      display: block;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: var(--bg-app);
+      overflow: hidden;
+      transform-origin: center center;
+      flex-shrink: 0;
+      box-shadow: 0 32px 120px rgba(0, 0, 0, 0.65);
+    }
+
+    body.export-mode #stage {
+      transform: none !important;
+      box-shadow: none;
+    }
+
+    /* Subtle warm obsidian atmospheric depth */
+    #zenith-glow {
+      position: absolute;
+      left: 50%;
+      top: -220px;
+      width: 1180px;
+      height: 820px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at center, rgba(212, 132, 90, 0.16) 0%, rgba(212, 132, 90, 0.04) 48%, transparent 74%);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #hairline-frame {
+      position: absolute;
+      inset: 44px;
+      border: 1px solid rgba(236, 230, 220, 0.07);
+      border-radius: 44px;
+      pointer-events: none;
+    }
+
+    /* Top editorial status bar */
+    #top-meta {
+      position: absolute;
+      top: 96px;
+      left: 88px;
+      right: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 24px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+    }
+
+    #top-meta .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    #top-meta .ember-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    /* Odometer Clock */
+    .clock-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .odo-slot {
+      display: inline-block;
+      height: 32px;
+      line-height: 32px;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+
+    .odo-track {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+
+    .odo-cell {
+      height: 32px;
+      line-height: 32px;
+      text-align: center;
+    }
+
+    /* Scene 1: Intro Masthead */
+    #scene-intro {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 96px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #intro-emblem {
+      width: 124px;
+      height: 124px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent-border);
+      background: rgba(212, 132, 90, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 44px;
+      opacity: 0;
+    }
+
+    #intro-wordmark {
+      font-family: var(--font-display);
+      font-size: 138px;
+      line-height: 1.02;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 28px;
+      opacity: 0;
+    }
+
+    #intro-sub {
+      font-family: var(--font-ui);
+      font-size: 36px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      max-width: 760px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      opacity: 0;
+    }
+
+    /* Scene 2: Tonight's Room Card (Concentric Radii: outer 36px - padding 20px = inner 16px) */
+    #scene-room {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 72px;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #room-eyebrow {
+      font-size: 24px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 26px;
+      opacity: 0;
+    }
+
+    #room-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 36px;
+      padding: 20px;
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .room-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .room-title-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .room-icon-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    .room-name {
+      font-family: var(--font-display);
+      font-size: 38px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .room-desc {
+      font-size: 22px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .room-window {
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .messages-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 8px 4px;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      opacity: 0;
+    }
+
+    .msg-row.own {
+      flex-direction: row-reverse;
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 24px;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .bubble-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 740px;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 6px;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .msg-user {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .msg-time {
+      color: var(--text-muted);
+    }
+
+    .bubble {
+      background: var(--bg-tile);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: 28px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      letter-spacing: -0.005em;
+    }
+
+    .msg-row.own .bubble {
+      background: rgba(212, 132, 90, 0.14);
+      border-color: rgba(212, 132, 90, 0.34);
+    }
+
+    /* Concentric composer: outer 20px, padding 8px -> button 12px */
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 8px 8px 8px 24px;
+      margin-top: 6px;
+      opacity: 0;
+    }
+
+    #composer-text {
+      flex: 1;
+      font-size: 25px;
+      color: var(--text-primary);
+      min-height: 36px;
+      line-height: 36px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    #composer-caret {
+      display: inline-block;
+      width: 2.5px;
+      height: 28px;
+      background: var(--accent);
+      vertical-align: middle;
+      margin-left: 3px;
+    }
+
+    #send-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #171311;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Scene 3: Ethos & Closing Slate */
+    #scene-outro {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 96px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #outro-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 72px;
+    }
+
+    .outro-line {
+      font-family: var(--font-display);
+      font-size: 74px;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--text-secondary);
+      opacity: 0;
+    }
+
+    .outro-line.accent {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    #outro-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding-top: 52px;
+      border-top: 1px solid var(--border);
+      width: 560px;
+      opacity: 0;
+    }
+
+    .outro-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .outro-emblem {
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent-border);
+      background: rgba(212, 132, 90, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .outro-wordmark {
+      font-family: var(--font-display);
+      font-size: 62px;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .outro-cta {
+      font-size: 28px;
+      color: var(--text-secondary);
+      letter-spacing: -0.01em;
+    }
+
+    /* Interactive Preview HUD (hidden automatically during d3motion.pro export) */
+    #hud {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(22, 20, 19, 0.92);
+      border: 1px solid rgba(236, 230, 220, 0.16);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.export-mode #hud {
+      display: none !important;
+    }
+
+    #hud button {
+      background: var(--accent);
+      color: #171311;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #hud input[type="range"] {
+      width: 180px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="preview-mode">
+  <div id="viewport-shell">
+    <div id="stage">
+      <div id="zenith-glow"></div>
+      <div id="hairline-frame"></div>
+
+      <!-- Editorial Top Meta + Tabular Odometer Clock -->
+      <div id="top-meta">
+        <div class="brand-tag">
+          <span class="ember-dot"></span>
+          <span>VESPER · NIGHTLY ROOMS</span>
+        </div>
+        <div class="clock-wrap" aria-label="Midnight clock">
+          <span class="odo-slot" style="width: 34px;">
+            <span class="odo-track" id="odo-hour">
+              <span class="odo-cell">11</span>
+              <span class="odo-cell">12</span>
+            </span>
+          </span>
+          <span>:</span>
+          <span class="odo-slot" style="width: 34px;">
+            <span class="odo-track" id="odo-min">
+              <span class="odo-cell">58</span>
+              <span class="odo-cell">59</span>
+              <span class="odo-cell">00</span>
+            </span>
+          </span>
+          <span class="odo-slot" style="width: 44px;">
+            <span class="odo-track" id="odo-ampm">
+              <span class="odo-cell">PM</span>
+              <span class="odo-cell">AM</span>
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Scene 1: Intro -->
+      <section id="scene-intro">
+        <div id="intro-emblem">
+          <svg width="56" height="56" viewBox="0 0 256 256" fill="#d4845a" aria-hidden="true">
+            <path id="intro-mark-dome" d="M34.09 154 A98 98 0 1 1 221.91 154 H162 V110 A34 34 0 1 0 94 110 V154 H34.09 Z" />
+            <path id="intro-mark-base" d="M44.93 178 H211.07 A98 98 0 0 1 44.93 178 Z" />
+          </svg>
+        </div>
+        <h1 id="intro-wordmark">Vesper</h1>
+        <p id="intro-sub">Late-night conversations, without the noise.</p>
+      </section>
+
+      <!-- Scene 2: Tonight's Room -->
+      <section id="scene-room">
+        <div id="room-eyebrow">TONIGHT'S MAIN ROOM</div>
+        <div id="room-card">
+          <div class="room-header">
+            <div class="room-title-group">
+              <div class="room-icon-box">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              </div>
+              <div>
+                <div class="room-name">Late Night Thoughts</div>
+                <div class="room-desc">Unwind after school, homework &amp; 12 AM study breaks</div>
+              </div>
+            </div>
+            <div class="room-window">10 PM – 3 AM</div>
+          </div>
+
+          <div class="messages-stack">
+            <div class="msg-row" id="msg-1">
+              <div class="avatar" style="background: rgba(137, 149, 155, 0.16); color: #9db0b8; border: 1px solid rgba(137, 149, 155, 0.34);">V</div>
+              <div class="bubble-col">
+                <div class="msg-meta">
+                  <span class="msg-user">void</span>
+                  <span class="msg-time">12:00</span>
+                </div>
+                <div class="bubble">anyone else taking a 5-min break from physics right now?</div>
+              </div>
+            </div>
+
+            <div class="msg-row" id="msg-2">
+              <div class="avatar" style="background: rgba(179, 122, 109, 0.16); color: #cfa095; border: 1px solid rgba(179, 122, 109, 0.34);">F</div>
+              <div class="bubble-col">
+                <div class="msg-meta">
+                  <span class="msg-user">fade</span>
+                  <span class="msg-time">12:00</span>
+                </div>
+                <div class="bubble">yes lol my brain officially clocked out at 11:30</div>
+              </div>
+            </div>
+
+            <div class="msg-row own" id="msg-3">
+              <div class="avatar" style="background: rgba(212, 132, 90, 0.18); color: #d4845a; border: 1px solid rgba(212, 132, 90, 0.4);">Y</div>
+              <div class="bubble-col" style="align-items: flex-end;">
+                <div class="msg-meta">
+                  <span class="msg-time">12:01</span>
+                  <span class="msg-user" style="color: #d4845a;">you</span>
+                </div>
+                <div class="bubble">drop one song that's keeping you awake tonight</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer" id="composer-bar">
+            <div id="composer-text"><span id="typed-content"></span><span id="composer-caret"></span></div>
+            <div id="send-btn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: Ethos & Closing Slate -->
+      <section id="scene-outro">
+        <div id="outro-lines">
+          <div class="outro-line" id="outro-l1">No follower counts.</div>
+          <div class="outro-line" id="outro-l2">No infinite feed.</div>
+          <div class="outro-line accent" id="outro-l3">Just tonight's room.</div>
+        </div>
+
+        <div id="outro-lockup">
+          <div class="outro-brand-row">
+            <div class="outro-emblem">
+              <svg width="28" height="28" viewBox="0 0 256 256" fill="#d4845a" aria-hidden="true">
+                <path d="M34.09 154 A98 98 0 1 1 221.91 154 H162 V110 A34 34 0 1 0 94 110 V154 H34.09 Z" />
+                <path d="M44.93 178 H211.07 A98 98 0 0 1 44.93 178 Z" />
+              </svg>
+            </div>
+            <span class="outro-wordmark">Vesper</span>
+          </div>
+          <div class="outro-cta">Pull up a chair tonight.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Preview Controls (automatically hidden when driven by d3motion.pro) -->
+  <div id="hud">
+    <button id="play-toggle" type="button">Pause</button>
+    <input id="scrubber" type="range" min="0" max="8" step="0.01" value="0" aria-label="Timeline scrubber" />
+    <span id="time-readout">0.00s / 8.00s</span>
+  </div>
+
+  <script>
+    (function () {
+      var DURATION = 8.0;
+      var FPS = 60;
+      var WIDTH = 1080;
+      var HEIGHT = 1920;
+      var TYPED_SAMPLE = "lo-fi rain + cold coffee, we survive tonight";
+
+      // Deterministic math helpers (d3motion-pro)
+      function clamp01(v) {
+        return v <= 0 ? 0 : v >= 1 ? 1 : v;
+      }
+
+      // Time window mapper: maps t in [start, start + dur] to [0, 1]
+      function tw(t, start, dur) {
+        return clamp01((t - start) / dur);
+      }
+
+      // Soft quintic ease (for opacity & color crossfades — zero flash)
+      function soft(p) {
+        var x = clamp01(p);
+        return x * x * x * (x * (x * 6 - 15) + 10);
+      }
+
+      // From-rest damped spring (zero initial velocity at p=0 so frame 1 never jerks)
+      function spring(p, omega, zeta) {
+        var x = clamp01(p);
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        var w = omega || 9.5;
+        var z = zeta || 0.74;
+        var wd = w * Math.sqrt(Math.max(0.0001, 1 - z * z));
+        var decay = Math.exp(-z * w * x);
+        var val = 1 - decay * (Math.cos(wd * x) + (z * w / wd) * Math.sin(wd * x));
+        // Normalize endpoint cleanly at x -> 1
+        var endDecay = Math.exp(-z * w);
+        var endVal = 1 - endDecay * (Math.cos(wd) + (z * w / wd) * Math.sin(wd));
+        return endVal ? val / endVal : val;
+      }
+
+      function lerp(a, b, p) {
+        return a + (b - a) * p;
+      }
+
+      // DOM refs
+      var stage = document.getElementById("stage");
+      var zenithGlow = document.getElementById("zenith-glow");
+      var topMeta = document.getElementById("top-meta");
+      var odoHour = document.getElementById("odo-hour");
+      var odoMin = document.getElementById("odo-min");
+      var odoAmPm = document.getElementById("odo-ampm");
+
+      var sceneIntro = document.getElementById("scene-intro");
+      var introEmblem = document.getElementById("intro-emblem");
+      var introMarkDome = document.getElementById("intro-mark-dome");
+      var introMarkBase = document.getElementById("intro-mark-base");
+      var introWordmark = document.getElementById("intro-wordmark");
+      var introSub = document.getElementById("intro-sub");
+
+      var sceneRoom = document.getElementById("scene-room");
+      var roomEyebrow = document.getElementById("room-eyebrow");
+      var roomCard = document.getElementById("room-card");
+      var msg1 = document.getElementById("msg-1");
+      var msg2 = document.getElementById("msg-2");
+      var msg3 = document.getElementById("msg-3");
+      var composerBar = document.getElementById("composer-bar");
+      var typedContent = document.getElementById("typed-content");
+      var composerCaret = document.getElementById("composer-caret");
+      var sendBtn = document.getElementById("send-btn");
+
+      var sceneOutro = document.getElementById("scene-outro");
+      var outroL1 = document.getElementById("outro-l1");
+      var outroL2 = document.getElementById("outro-l2");
+      var outroL3 = document.getElementById("outro-l3");
+      var outroLockup = document.getElementById("outro-lockup");
+
+      // Pure deterministic render function of time t (seconds)
+      function draw(rawT) {
+        var t = Math.max(0, Math.min(DURATION, Number(rawT) || 0));
+
+        // 1. Atmosphere & Top Bar
+        var glowIn = soft(tw(t, 0.0, 0.9));
+        zenithGlow.style.opacity = String(glowIn);
+
+        var metaIn = soft(tw(t, 0.25, 0.6));
+        topMeta.style.opacity = String(metaIn);
+        topMeta.style.transform = "translate3d(0, " + lerp(-12, 0, soft(tw(t, 0.25, 0.65))) + "px, 0)";
+
+        // Odometer clock roll: 11:58 PM -> 11:59 PM (t=0.9..1.5) -> 12:00 AM (t=1.8..2.45)
+        var minStep1 = spring(tw(t, 0.9, 0.6), 10, 0.8);
+        var minStep2 = spring(tw(t, 1.85, 0.65), 10, 0.8);
+        var hourStep = spring(tw(t, 1.85, 0.65), 10, 0.8);
+        odoMin.style.transform = "translate3d(0, " + (-(minStep1 + minStep2) * 32) + "px, 0)";
+        odoHour.style.transform = "translate3d(0, " + (-hourStep * 32) + "px, 0)";
+        odoAmPm.style.transform = "translate3d(0, " + (-hourStep * 32) + "px, 0)";
+
+        // 2. Scene 1: Intro (0.0s -> 2.15s) + xswap out (1.85s -> 2.4s)
+        var introOut = soft(tw(t, 1.85, 0.55));
+        sceneIntro.style.opacity = String(1 - introOut);
+        sceneIntro.style.transform = "translate3d(0, " + lerp(0, -48, introOut) + "px, 0) scale(" + lerp(1, 0.96, introOut) + ")";
+
+        var emblemP = spring(tw(t, 0.1, 0.85), 9.5, 0.72);
+        introEmblem.style.opacity = String(soft(tw(t, 0.1, 0.45)));
+        introEmblem.style.transform = "translate3d(0, " + lerp(28, 0, emblemP) + "px, 0) scale(" + lerp(0.86, 1, emblemP) + ")";
+
+        var domeP = spring(tw(t, 0.14, 0.72), 9.5, 0.78);
+        introMarkDome.style.opacity = String(soft(tw(t, 0.14, 0.4)));
+        introMarkDome.style.transform = "translate3d(0, " + lerp(-10, 0, domeP) + "px, 0)";
+
+        var baseP = spring(tw(t, 0.24, 0.7), 9.5, 0.78);
+        introMarkBase.style.opacity = String(soft(tw(t, 0.24, 0.4)));
+        introMarkBase.style.transform = "translate3d(0, " + lerp(14, 0, baseP) + "px, 0)";
+
+        var wordP = spring(tw(t, 0.35, 0.85), 9.0, 0.78);
+        introWordmark.style.opacity = String(soft(tw(t, 0.35, 0.5)));
+        introWordmark.style.transform = "translate3d(0, " + lerp(32, 0, wordP) + "px, 0)";
+
+        var subP = spring(tw(t, 0.65, 0.8), 9.0, 0.82);
+        introSub.style.opacity = String(soft(tw(t, 0.65, 0.55)));
+        introSub.style.transform = "translate3d(0, " + lerp(22, 0, subP) + "px, 0)";
+
+        // 3. Scene 2: Tonight's Room (in 2.05s -> 2.85s, out 5.35s -> 5.95s)
+        var roomIn = spring(tw(t, 2.05, 0.85), 8.5, 0.78);
+        var roomAlphaIn = soft(tw(t, 2.05, 0.45));
+        var roomOut = soft(tw(t, 5.35, 0.6));
+        var roomAlpha = roomAlphaIn * (1 - roomOut);
+        sceneRoom.style.opacity = String(roomAlpha);
+
+        var roomY = lerp(64, 0, roomIn) + lerp(0, -44, roomOut);
+        var roomScale = lerp(0.94, 1, roomIn) * lerp(1, 0.96, roomOut);
+        roomCard.style.transform = "translate3d(0, " + roomY + "px, 0) scale(" + roomScale + ")";
+
+        var eyebrowP = soft(tw(t, 2.15, 0.45));
+        roomEyebrow.style.opacity = String(eyebrowP * (1 - roomOut));
+        roomEyebrow.style.transform = "translate3d(0, " + lerp(16, 0, eyebrowP) + "px, 0)";
+
+        // Staggered messages
+        var messages = [
+          { el: msg1, start: 2.55, fromX: -24 },
+          { el: msg2, start: 3.15, fromX: -24 },
+          { el: msg3, start: 3.75, fromX: 24 }
+        ];
+        for (var i = 0; i < messages.length; i++) {
+          var item = messages[i];
+          var mp = spring(tw(t, item.start, 0.65), 10.0, 0.74);
+          var ma = soft(tw(t, item.start, 0.3));
+          item.el.style.opacity = String(ma);
+          item.el.style.transform =
+            "translate3d(" + lerp(item.fromX, 0, mp) + "px, " + lerp(22, 0, mp) + "px, 0) scale(" + lerp(0.96, 1, mp) + ")";
+        }
+
+        // Composer typing + tactile pop on send button
+        var compP = soft(tw(t, 4.1, 0.4));
+        composerBar.style.opacity = String(compP);
+        composerBar.style.transform = "translate3d(0, " + lerp(16, 0, compP) + "px, 0)";
+
+        var typeProgress = clamp01((t - 4.25) / 0.85);
+        var charCount = Math.floor(typeProgress * TYPED_SAMPLE.length);
+        typedContent.textContent = TYPED_SAMPLE.slice(0, charCount);
+
+        // Deterministic caret blink (pure sine of t, zero setInterval)
+        var caretOn = t >= 4.15 && t <= 5.4 ? (Math.sin(t * 10) > -0.2 ? 1 : 0.15) : 0;
+        composerCaret.style.opacity = String(caretOn);
+
+        // Tactile send button press + pop at t=5.05..5.35
+        var pressP = tw(t, 5.05, 0.12);
+        var releaseP = spring(tw(t, 5.17, 0.25), 13.0, 0.58);
+        var btnScale = t < 5.05 ? 1 : t < 5.17 ? lerp(1, 0.91, soft(pressP)) : lerp(0.91, 1, releaseP);
+        sendBtn.style.transform = "scale(" + btnScale + ")";
+
+        // 4. Scene 3: Ethos & Closing Slate (in 5.65s -> 8.0s)
+        var outroIn = soft(tw(t, 5.65, 0.45));
+        sceneOutro.style.opacity = String(outroIn);
+
+        var lines = [
+          { el: outroL1, start: 5.7 },
+          { el: outroL2, start: 6.0 },
+          { el: outroL3, start: 6.32 }
+        ];
+        for (var j = 0; j < lines.length; j++) {
+          var lp = spring(tw(t, lines[j].start, 0.65), 9.2, 0.78);
+          var la = soft(tw(t, lines[j].start, 0.35));
+          lines[j].el.style.opacity = String(la);
+          lines[j].el.style.transform = "translate3d(0, " + lerp(28, 0, lp) + "px, 0)";
+        }
+
+        var lockupP = spring(tw(t, 6.72, 0.75), 8.8, 0.78);
+        var lockupA = soft(tw(t, 6.72, 0.45));
+        outroLockup.style.opacity = String(lockupA);
+        outroLockup.style.transform = "translate3d(0, " + lerp(24, 0, lockupP) + "px, 0)";
+      }
+
+      // Responsive preview fit (disabled automatically in export mode)
+      function fitPreview() {
+        if (document.body.classList.contains("export-mode")) return;
+        var pad = 84;
+        var scale = Math.min((window.innerWidth - 24) / WIDTH, (window.innerHeight - pad) / HEIGHT, 1);
+        stage.style.transform = "scale(" + Math.max(0.15, scale) + ")";
+      }
+      window.addEventListener("resize", fitPreview);
+      fitPreview();
+
+      // Preview playback loop (stopped cleanly when d3motion.pro invokes renderAt)
+      var playing = true;
+      var currentTime = 0;
+      var lastFrame = null;
+      var rafId = null;
+      var externalCapture = false;
+
+      var playToggle = document.getElementById("play-toggle");
+      var scrubber = document.getElementById("scrubber");
+      var timeReadout = document.getElementById("time-readout");
+
+      function updateHud(t) {
+        scrubber.value = t.toFixed(2);
+        timeReadout.textContent = t.toFixed(2) + "s / " + DURATION.toFixed(2) + "s";
+      }
+
+      function tick(now) {
+        if (externalCapture) return;
+        if (lastFrame === null) lastFrame = now;
+        var dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        if (playing) {
+          currentTime = (currentTime + dt) % DURATION;
+          draw(currentTime);
+          updateHud(currentTime);
+        }
+        rafId = window.requestAnimationFrame(tick);
+      }
+
+      playToggle.addEventListener("click", function () {
+        playing = !playing;
+        playToggle.textContent = playing ? "Pause" : "Play";
+        lastFrame = null;
+      });
+
+      scrubber.addEventListener("input", function () {
+        playing = false;
+        playToggle.textContent = "Play";
+        currentTime = parseFloat(scrubber.value) || 0;
+        draw(currentTime);
+        updateHud(currentTime);
+      });
+
+      draw(0);
+      updateHud(0);
+      rafId = window.requestAnimationFrame(tick);
+
+      // D3 Motion Tier-1 Deterministic Export Hook (https://d3motion.pro/web)
+      window.d3Motion = {
+        duration: DURATION,
+        fps: FPS,
+        width: WIDTH,
+        height: HEIGHT,
+        renderAt: function (t) {
+          if (!externalCapture) {
+            externalCapture = true;
+            playing = false;
+            if (rafId !== null) window.cancelAnimationFrame(rafId);
+            document.body.classList.remove("preview-mode");
+            document.body.classList.add("export-mode");
+            stage.style.transform = "none";
+          }
+          draw(t);
+          return false;
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

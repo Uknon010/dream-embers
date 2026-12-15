@@ -1,7 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
-import { MessageCircle, Hash, Compass, Bell, User, Menu, X, Bot, Mail, Flame } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { MessageCircle, Hash, Compass, Bell, User, Menu, X, Bot, Mail } from "lucide-react";
+import { VesperMark } from "@/components/VesperMark";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { EXIT_QUICK, SPRING_SETTLE, SPRING_SNAPPY } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -105,7 +108,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
             aria-label="Vesper home"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
-              <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              <VesperMark className="h-4 w-4" aria-hidden="true" />
             </span>
             <span translate="no" className="font-display text-xl leading-none tracking-tight">Vesper</span>
           </Link>
@@ -123,14 +126,22 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                   className={cn(
                     "relative flex items-center gap-2 px-3 py-2 rounded-md font-ui text-xs whitespace-nowrap shrink-0 transition-colors duration-200",
                     active
-                      ? "bg-secondary/90 text-foreground font-medium"
+                      ? "text-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground hover:bg-secondary/45",
                   )}
                 >
-                  <item.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                  <span>{item.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="desktop-nav-active"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-md bg-secondary/90"
+                    />
+                  )}
+                  <item.icon className="relative z-10 h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                  <span className="relative z-10">{item.label}</span>
                   {badge > 0 && (
-                    <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground font-ui text-[10px] tabular-nums flex items-center justify-center font-semibold">
+                    <span className="relative z-10 ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground font-ui text-[10px] tabular-nums flex items-center justify-center font-semibold">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   )}
@@ -173,8 +184,15 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
       </header>
 
       {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 top-14 z-40 bg-background/95 backdrop-blur-md md:hidden px-4 py-5 overflow-y-auto overscroll-contain animate-fade-in">
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-nav-drawer"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0, transition: SPRING_SETTLE }}
+            exit={{ opacity: 0, y: -8, transition: EXIT_QUICK }}
+            className="fixed inset-0 top-14 z-40 bg-background/95 backdrop-blur-md md:hidden px-4 py-5 overflow-y-auto overscroll-contain"
+          >
           <nav className="flex flex-col divide-y divide-border/60 border-y border-border/60" aria-label="Mobile menu">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.path || pathname.startsWith(item.path + "/");
@@ -219,7 +237,7 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 pathname === "/about" ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Flame className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              <VesperMark className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>About Vesper</span>
             </Link>
             {!user && (
@@ -232,8 +250,9 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
               </Link>
             )}
           </nav>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Content */}
       <main
@@ -267,7 +286,9 @@ export default function AppShell({ children, noPadding = false }: AppShellProps)
                 )}
               >
                 {active && (
-                  <span
+                  <motion.span
+                    layoutId="mobile-nav-active"
+                    transition={SPRING_SNAPPY}
                     aria-hidden="true"
                     className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-6 bg-primary rounded-full"
                   />

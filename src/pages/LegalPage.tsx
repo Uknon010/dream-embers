@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Flame } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { VesperMark } from "@/components/VesperMark";
 import { Button } from "@/components/ui/button";
 
 interface LegalPageProps {
@@ -22,7 +23,7 @@ export default function LegalPage({ doc }: LegalPageProps) {
         <div className="container max-w-3xl flex h-14 sm:h-16 items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group" aria-label="Vesper home">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
-              <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              <VesperMark className="h-4 w-4" aria-hidden="true" />
             </span>
             <span translate="no" className="font-display text-xl leading-none tracking-tight">Vesper</span>
           </Link>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { getAllRooms, saveCustomRoom, slugifyRoomName, type RoomDefinition } from "@/lib/rooms";
+import { EXIT_QUICK, SPRING_SETTLE, SPRING_SNAPPY } from "@/lib/motion";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowRight, Bot, ChevronDown, Clock, Globe, Plus, Search, X } from "lucide-react";
 
@@ -15,46 +17,57 @@ const INTERESTS = ["All", "Philosophy", "Music", "Anime", "Gaming", "Tech", "Lif
 function RoomCard({
   room,
   activityText,
+  index = 0,
 }: {
   room: RoomDefinition;
   activityText: string;
+  index?: number;
 }) {
   return (
-    <Link to={`/rooms/${room.id}`} className="group block h-full min-w-0">
-      <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
-        <div className="flex items-start gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
-            <room.icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ ...SPRING_SETTLE, delay: Math.min(index * 0.035, 0.22) }}
+      whileHover={{ y: -2, transition: SPRING_SNAPPY }}
+      whileTap={{ scale: 0.985, transition: SPRING_SNAPPY }}
+      className="h-full min-w-0"
+    >
+      <Link to={`/rooms/${room.id}`} className="group block h-full min-w-0">
+        <article className="flex h-full flex-col rounded-lg border border-border/80 bg-card p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
+              <room.icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-ui text-base font-medium leading-snug">{room.name}</h3>
+              <p className="mt-1.5 font-body text-sm leading-6 text-muted-foreground">
+                {room.description}
+              </p>
+              <p
+                className="mt-3 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
+                aria-label={`${room.name} activity`}
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                {activityText}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-ui text-base font-medium leading-snug">{room.name}</h3>
-            <p className="mt-1.5 font-body text-sm leading-6 text-muted-foreground">
-              {room.description}
-            </p>
-            <p
-              className="mt-3 flex items-center gap-1.5 font-ui text-xs tabular-nums text-muted-foreground"
-              aria-label={`${room.name} activity`}
-            >
-              <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-              {activityText}
-            </p>
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/65 pt-3.5 font-ui text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+              {room.isCustom ? "Custom room" : "Public room"}
+            </span>
+            <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-200 group-hover:text-primary">
+              Enter room
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </span>
           </div>
-        </div>
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/65 pt-3.5 font-ui text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Globe className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-            {room.isCustom ? "Custom room" : "Public room"}
-          </span>
-          <span className="flex items-center gap-1.5 text-foreground/80 transition-colors duration-200 group-hover:text-primary">
-            Enter room
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </span>
-        </div>
-      </article>
-    </Link>
+        </article>
+      </Link>
+    </motion.div>
   );
 }
 
@@ -256,33 +269,51 @@ export default function RoomsPage() {
           className="mb-8 flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap"
           aria-label="Filter rooms by interest"
         >
-          {INTERESTS.map((interest) => (
-            <button
-              key={interest}
-              type="button"
-              aria-pressed={activeFilter === interest}
-              onClick={() => setActiveFilter(interest)}
-              className={`min-h-[38px] whitespace-nowrap shrink-0 rounded-md border px-3.5 py-1.5 font-ui text-xs transition-[background-color,border-color,color] duration-200 ${
-                activeFilter === interest
-                  ? "border-primary bg-primary text-primary-foreground font-medium"
-                  : "border-border/80 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
-              }`}
-            >
-              {interest}
-            </button>
-          ))}
+          {INTERESTS.map((interest) => {
+            const isSelected = activeFilter === interest;
+            return (
+              <motion.button
+                key={interest}
+                type="button"
+                aria-pressed={isSelected}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => setActiveFilter(interest)}
+                className={`relative min-h-[38px] whitespace-nowrap shrink-0 rounded-md border px-3.5 py-1.5 font-ui text-xs transition-colors duration-200 ${
+                  isSelected
+                    ? "border-primary text-primary-foreground font-medium"
+                    : "border-border/80 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="rooms-filter-active"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[5px] bg-primary"
+                  />
+                )}
+                <span className="relative z-10">{interest}</span>
+              </motion.button>
+            );
+          })}
         </div>
 
         {isFiltering ? (
           <>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {filtered.map((room) => (
-                <RoomCard key={room.id} room={room} activityText={activityLabel(room.id)} />
+              {filtered.map((room, idx) => (
+                <RoomCard key={`${activeFilter}-${room.id}`} room={room} activityText={activityLabel(room.id)} index={idx} />
               ))}
             </div>
 
             {filtered.length === 0 && (
-              <div className="border-y border-border py-16 text-center text-muted-foreground">
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={SPRING_SETTLE}
+                className="border-y border-border py-16 text-center text-muted-foreground"
+              >
                 <Search className="mx-auto mb-4 h-8 w-8 opacity-50" strokeWidth={1.4} aria-hidden="true" />
                 <p className="font-body">No rooms match that search.</p>
                 <button
@@ -295,13 +326,18 @@ export default function RoomsPage() {
                 >
                   Clear search and filters
                 </button>
-              </div>
+              </motion.div>
             )}
           </>
         ) : (
           <div className="space-y-8">
             {mainRoom && (
-              <section aria-label="Tonight's main room">
+              <motion.section
+                aria-label="Tonight's main room"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={SPRING_SETTLE}
+              >
                 <p className="mb-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
                   Tonight&apos;s main room
                 </p>
@@ -338,7 +374,7 @@ export default function RoomsPage() {
                     </Button>
                   </div>
                 </article>
-              </section>
+              </motion.section>
             )}
 
             {secondaryRooms.length > 0 && (
@@ -347,8 +383,17 @@ export default function RoomsPage() {
                   Also open tonight
                 </h2>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {secondaryRooms.map((room) => (
-                    <Link key={room.id} to={`/rooms/${room.id}`} className="group block h-full min-w-0">
+                  {secondaryRooms.map((room, idx) => (
+                    <motion.div
+                      key={room.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ ...SPRING_SETTLE, delay: 0.05 + idx * 0.05 }}
+                      whileHover={{ y: -2, transition: SPRING_SNAPPY }}
+                      whileTap={{ scale: 0.985, transition: SPRING_SNAPPY }}
+                      className="h-full min-w-0"
+                    >
+                      <Link to={`/rooms/${room.id}`} className="group block h-full min-w-0">
                       <article className="flex h-full flex-col justify-between rounded-lg border border-border/80 bg-card p-4 sm:p-5 transition-[border-color,background-color] duration-200 group-hover:border-primary/50 group-hover:bg-secondary/40">
                         <div className="flex items-start gap-3.5">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary/90 transition-colors duration-200 group-hover:border-primary/40 group-hover:text-primary">
@@ -379,6 +424,7 @@ export default function RoomsPage() {
                         </div>
                       </article>
                     </Link>
+                    </motion.div>
                   ))}
                 </div>
               </section>
@@ -411,11 +457,16 @@ export default function RoomsPage() {
                 </button>
 
                 {moreRoomsOpen && (
-                  <div id="more-rooms-grid" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {moreRooms.map((room) => (
-                      <RoomCard key={room.id} room={room} activityText={activityLabel(room.id)} />
+                  <motion.div
+                    id="more-rooms-grid"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0, transition: SPRING_SETTLE }}
+                    className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"
+                  >
+                    {moreRooms.map((room, idx) => (
+                      <RoomCard key={room.id} room={room} activityText={activityLabel(room.id)} index={idx} />
                     ))}
-                  </div>
+                  </motion.div>
                 )}
               </section>
             )}
@@ -435,21 +486,31 @@ export default function RoomsPage() {
       </div>
 
       {/* Create Room Modal */}
-      {createOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-room-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 overscroll-contain"
-        >
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label="Close modal"
-            className="absolute inset-0 bg-background/85 backdrop-blur-sm cursor-default"
-            onClick={() => setCreateOpen(false)}
-          />
-          <div className="relative surface-elevated rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto overscroll-contain animate-popover-in">
+      <AnimatePresence>
+        {createOpen && (
+          <motion.div
+            key="create-room-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-room-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.16 } }}
+            exit={{ opacity: 0, transition: EXIT_QUICK }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 overscroll-contain"
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Close modal"
+              className="absolute inset-0 bg-background/85 backdrop-blur-sm cursor-default"
+              onClick={() => setCreateOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0, transition: SPRING_SETTLE }}
+              exit={{ opacity: 0, scale: 0.96, y: 8, transition: EXIT_QUICK }}
+              className="relative surface-elevated rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto overscroll-contain"
+            >
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
@@ -525,9 +586,10 @@ export default function RoomsPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }

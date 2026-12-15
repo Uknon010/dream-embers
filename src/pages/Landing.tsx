@@ -1,17 +1,25 @@
 import { Link, Navigate } from "react-router-dom";
+import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  SPRING_SETTLE,
+  SPRING_SNAPPY,
+  VIEWPORT_ONCE,
+  heroItemVariants,
+  heroStaggerVariants,
+} from "@/lib/motion";
 import {
   ArrowRight,
   BookOpen,
   Brain,
   Coffee,
-  Flame,
   Gamepad2,
   Hash,
   MessageCircle,
   Music2,
 } from "lucide-react";
+import { VesperMark } from "@/components/VesperMark";
 
 const ROOMS = [
   {
@@ -91,7 +99,7 @@ export default function Landing() {
         <div className="container flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-4">
           <Link to="/" className="flex min-w-0 items-center gap-2.5 group whitespace-nowrap shrink-0" aria-label="Vesper home">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary transition-colors duration-200 group-hover:border-primary/60 group-hover:bg-primary/10">
-              <Flame className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              <VesperMark className="h-4 w-4" aria-hidden="true" />
             </span>
             <span translate="no" className="font-display text-2xl leading-none tracking-tight">Vesper</span>
           </Link>
@@ -116,41 +124,80 @@ export default function Landing() {
       <main id="main-content">
         <section className="border-b border-border">
           <div className="container grid max-w-6xl gap-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-20 lg:py-28">
-            <div className="min-w-0 animate-fade-in">
-              <div className="mb-6 flex items-center gap-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
+            <motion.div
+              className="min-w-0"
+              variants={heroStaggerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.div
+                variants={heroItemVariants}
+                className="mb-6 flex items-center gap-3 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary"
+              >
                 <span className="h-px w-8 bg-primary" aria-hidden="true" />
                 Conversations, not a feed
-              </div>
-              <h1 className="max-w-xl font-display text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">
+              </motion.div>
+              <motion.h1
+                variants={heroItemVariants}
+                className="max-w-xl font-display text-5xl leading-[0.98] sm:text-6xl lg:text-7xl"
+              >
                 A quieter place to talk.
-              </h1>
-              <p className="mt-7 max-w-lg font-body text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              </motion.h1>
+              <motion.p
+                variants={heroItemVariants}
+                className="mt-7 max-w-lg font-body text-lg leading-relaxed text-muted-foreground sm:text-xl"
+              >
                 A quiet corner for late-night conversations about books, music, games, and whatever&apos;s keeping you awake.
-              </p>
-              <p className="mt-4 max-w-md font-body text-sm leading-relaxed text-muted-foreground">
+              </motion.p>
+              <motion.p
+                variants={heroItemVariants}
+                className="mt-4 max-w-md font-body text-sm leading-relaxed text-muted-foreground"
+              >
                 Drop into a room, read what people are saying, and add something when you&apos;re ready.
-              </p>
+              </motion.p>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Button asChild variant="gothic" size="lg" className="w-full sm:w-auto">
-                  <Link to="/rooms">
-                    Find a room
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button asChild variant="gothic-outline" size="lg" className="w-full sm:w-auto">
-                  <Link to="/bot">Talk to Aether AI</Link>
-                </Button>
-              </div>
+              <motion.div variants={heroItemVariants} className="mt-9 flex flex-col gap-3 sm:flex-row">
+                <motion.div
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={SPRING_SNAPPY}
+                  className="w-full sm:w-auto"
+                >
+                  <Button asChild variant="gothic" size="lg" className="w-full sm:w-auto">
+                    <Link to="/rooms">
+                      Find a room
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </motion.div>
+                <motion.div
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={SPRING_SNAPPY}
+                  className="w-full sm:w-auto"
+                >
+                  <Button asChild variant="gothic-outline" size="lg" className="w-full sm:w-auto">
+                    <Link to="/bot">Talk to Aether AI</Link>
+                  </Button>
+                </motion.div>
+              </motion.div>
 
-              <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-ui text-xs text-muted-foreground">
+              <motion.ul
+                variants={heroItemVariants}
+                className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-ui text-xs text-muted-foreground"
+              >
                 <li>No follower counts</li>
                 <li className="before:mr-5 before:text-border before:content-['·']">No algorithmic feed</li>
                 <li className="before:mr-5 before:text-border before:content-['·']">Free to join</li>
-              </ul>
-            </div>
+              </motion.ul>
+            </motion.div>
 
-            <div className="min-w-0 animate-fade-in">
+            <motion.div
+              className="min-w-0"
+              initial={{ opacity: 0, y: 20, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ ...SPRING_SETTLE, delay: 0.1 }}
+            >
               <div className="overflow-hidden rounded-lg surface-elevated">
                 <div className="flex items-center justify-between gap-4 border-b border-border/80 px-4 py-3.5 sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -188,8 +235,14 @@ export default function Landing() {
                 </article>
 
                 <div className="ml-5 border-l border-border/75 pl-4 pr-4 sm:ml-8 sm:pl-6 sm:pr-6">
-                  {REPLIES.map((reply) => (
-                    <article key={reply.author} className="border-t border-border/65 py-4 sm:py-5">
+                  {REPLIES.map((reply, idx) => (
+                    <motion.article
+                      key={reply.author}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ ...SPRING_SETTLE, delay: 0.24 + idx * 0.1 }}
+                      className="border-t border-border/65 py-4 sm:py-5"
+                    >
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border/80 bg-secondary font-ui text-[10px] font-medium text-muted-foreground">
                           {reply.initial}
@@ -200,7 +253,7 @@ export default function Landing() {
                       <p className="mt-2.5 break-words font-body text-sm leading-6 text-muted-foreground">
                         {reply.body}
                       </p>
-                    </article>
+                    </motion.article>
                   ))}
                 </div>
 
@@ -220,7 +273,7 @@ export default function Landing() {
               <p className="mt-3 font-ui text-[11px] leading-relaxed text-muted-foreground">
                 A preview of a Vesper thread: one room, a few replies, and nothing competing for your attention.
               </p>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -237,19 +290,27 @@ export default function Landing() {
             </div>
 
             <div className="mt-12 border-t border-border/80">
-              {ROOMS.map((room) => (
-                <Link
+              {ROOMS.map((room, idx) => (
+                <motion.div
                   key={room.name}
-                  to={`/rooms/${room.id}`}
-                  className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border/80 py-5 transition-colors duration-200 hover:bg-card/75 sm:gap-5 sm:px-3"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{ ...SPRING_SETTLE, delay: idx * 0.05 }}
+                  whileTap={{ scale: 0.992 }}
                 >
-                  <room.icon className="h-5 w-5 text-primary/90 transition-colors duration-200 group-hover:text-primary" strokeWidth={1.5} aria-hidden="true" />
-                  <div className="min-w-0">
-                    <h3 className="font-ui text-sm font-medium sm:text-base">{room.name}</h3>
-                    <p className="mt-1 font-body text-sm leading-6 text-muted-foreground">{room.description}</p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
-                </Link>
+                  <Link
+                    to={`/rooms/${room.id}`}
+                    className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-b border-border/80 py-5 transition-colors duration-200 hover:bg-card/75 sm:gap-5 sm:px-3"
+                  >
+                    <room.icon className="h-5 w-5 text-primary/90 transition-colors duration-200 group-hover:text-primary" strokeWidth={1.5} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <h3 className="font-ui text-sm font-medium sm:text-base">{room.name}</h3>
+                      <p className="mt-1 font-body text-sm leading-6 text-muted-foreground">{room.description}</p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-primary" aria-hidden="true" />
+                  </Link>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -257,42 +318,62 @@ export default function Landing() {
 
         <section id="how-it-works" className="scroll-mt-20 border-b border-border">
           <div className="container grid max-w-6xl gap-12 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={SPRING_SETTLE}
+            >
               <p className="mb-4 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">How it works</p>
               <h2 className="max-w-sm font-display text-4xl leading-tight sm:text-5xl">A social app with fewer moving parts.</h2>
-            </div>
+            </motion.div>
             <div className="border-t border-border/80">
-              {STEPS.map((step) => (
-                <div key={step.number} className="grid gap-3 border-b border-border/80 py-6 sm:grid-cols-[3rem_10rem_minmax(0,1fr)] sm:gap-5">
+              {STEPS.map((step, idx) => (
+                <motion.div
+                  key={step.number}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{ ...SPRING_SETTLE, delay: idx * 0.06 }}
+                  className="grid gap-3 border-b border-border/80 py-6 sm:grid-cols-[3rem_10rem_minmax(0,1fr)] sm:gap-5"
+                >
                   <span className="font-display text-lg italic tabular-nums text-primary">{step.number}</span>
                   <h3 className="font-ui text-sm font-medium">{step.title}</h3>
                   <p className="font-body text-sm leading-6 text-muted-foreground">{step.body}</p>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
         </section>
 
         <section>
-          <div className="container flex max-w-6xl flex-col items-start gap-7 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_ONCE}
+            transition={SPRING_SETTLE}
+            className="container flex max-w-6xl flex-col items-start gap-7 py-16 sm:py-20 md:flex-row md:items-center md:justify-between"
+          >
             <div>
               <h2 className="font-display text-4xl sm:text-5xl">The room is open.</h2>
               <p className="mt-3 font-body text-base text-muted-foreground">Make an account and join the conversation.</p>
             </div>
-            <Button asChild variant="gothic" size="lg" className="w-full shrink-0 sm:w-auto">
-              <Link to="/signup">
-                Create your account
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
+            <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={SPRING_SNAPPY} className="w-full shrink-0 sm:w-auto">
+              <Button asChild variant="gothic" size="lg" className="w-full shrink-0 sm:w-auto">
+                <Link to="/signup">
+                  Create your account
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </motion.div>
+          </motion.div>
         </section>
       </main>
 
       <footer className="border-t border-border">
         <div className="container flex max-w-6xl flex-col gap-4 py-8 font-ui text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-foreground">
-            <Flame className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} aria-hidden="true" />
+            <VesperMark className="h-4 w-4 text-primary" aria-hidden="true" />
             <span translate="no" className="font-display text-lg">Vesper</span>
           </div>
           <div className="flex flex-wrap items-center gap-5">

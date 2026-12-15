@@ -2,7 +2,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { MotionConfig, motion } from "motion/react";
+import { ROUTE_ENTER_TRANSITION } from "@/lib/motion";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Landing from "./pages/Landing";
 import AuthPage from "./pages/AuthPage";
@@ -31,8 +33,18 @@ function AuthRoute({ children }: { children: React.ReactNode }) {
 }
 
 export function AppRoutes() {
+  const location = useLocation();
+
   return (
-    <Routes>
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={ROUTE_ENTER_TRANSITION}
+        className="min-h-screen"
+      >
+        <Routes location={location}>
       <Route path="/" element={<Landing />} />
       <Route path="/index" element={<Navigate to="/" replace />} />
       <Route path="/about" element={<AboutPage />} />
@@ -100,7 +112,9 @@ export function AppRoutes() {
       />
 
       <Route path="*" element={<NotFound />} />
-    </Routes>
+        </Routes>
+      </motion.div>
+    </MotionConfig>
   );
 }
 
