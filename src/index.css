@@ -282,14 +282,7 @@ p, blockquote {
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in, .no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.animate-popover-in {
+  .animate-fade-in, .animate-popover-in {
     animation: fadeOnly 150ms ease forwards !important;
     transform: none !important;
   }
