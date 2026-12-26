@@ -14,9 +14,11 @@ import {
   BookOpen,
   Brain,
   Coffee,
+  DoorOpen,
   Gamepad2,
   Hash,
   MessageCircle,
+  Moon,
   Music2,
 } from "lucide-react";
 import { VesperMark } from "@/components/VesperMark";
@@ -65,17 +67,17 @@ const REPLIES = [
 
 const STEPS = [
   {
-    number: "01",
+    icon: DoorOpen,
     title: "Pick a room",
     body: "Start with something you already care about: a book, a game, a record, or a question you keep turning over.",
   },
   {
-    number: "02",
+    icon: BookOpen,
     title: "Read the thread",
     body: "There is no pressure to jump in immediately. Get a feel for the conversation and reply when you have something to add.",
   },
   {
-    number: "03",
+    icon: Moon,
     title: "Come back later",
     body: "Use the community board for slower thoughts, then return when it suits you. Nothing here is built around keeping you online.",
   },
@@ -187,18 +189,29 @@ export default function Landing() {
                 className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-ui text-xs text-muted-foreground"
               >
                 <li>No follower counts</li>
-                <li className="before:mr-5 before:text-border before:content-['·']">No algorithmic feed</li>
-                <li className="before:mr-5 before:text-border before:content-['·']">Free to join</li>
+                <li className="sm:before:mr-5 sm:before:text-muted-foreground/50 sm:before:content-['·']">No algorithmic feed</li>
+                <li className="sm:before:mr-5 sm:before:text-muted-foreground/50 sm:before:content-['·']">Free to join</li>
               </motion.ul>
+              <p className="mt-6 max-w-md border-l border-primary/40 pl-4 font-body text-sm leading-relaxed text-muted-foreground">
+                <span className="text-foreground">Aether</span> is an optional AI guide. It can point you to a room, help shape a reply, or keep you company while you think something through.
+              </p>
             </motion.div>
 
             <motion.div
-              className="min-w-0"
+              className="relative min-w-0"
               initial={{ opacity: 0, y: 20, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ ...SPRING_SETTLE, delay: 0.1 }}
             >
-              <div className="overflow-hidden rounded-lg surface-elevated">
+              <div
+                className="pointer-events-none absolute -inset-x-10 -top-24 bottom-10 -z-0 opacity-90"
+                style={{
+                  background:
+                    "radial-gradient(60% 50% at 70% 20%, hsl(var(--primary) / 0.16), transparent 70%)",
+                }}
+                aria-hidden="true"
+              />
+              <div className="relative overflow-hidden rounded-lg surface-elevated shadow-[0_30px_80px_-40px_hsl(var(--primary)/0.35)]">
                 <div className="flex items-center justify-between gap-4 border-b border-border/80 px-4 py-3.5 sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/75 text-primary">
@@ -270,7 +283,7 @@ export default function Landing() {
                   <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               </div>
-              <p className="mt-3 font-ui text-[11px] leading-relaxed text-muted-foreground">
+              <p className="relative mt-3 font-ui text-xs leading-relaxed text-muted-foreground">
                 A preview of a Vesper thread: one room, a few replies, and nothing competing for your attention.
               </p>
             </motion.div>
@@ -293,8 +306,8 @@ export default function Landing() {
               {ROOMS.map((room, idx) => (
                 <motion.div
                   key={room.name}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={{ y: 10 }}
+                  whileInView={{ y: 0 }}
                   viewport={VIEWPORT_ONCE}
                   transition={{ ...SPRING_SETTLE, delay: idx * 0.05 }}
                   whileTap={{ scale: 0.992 }}
@@ -316,29 +329,26 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="how-it-works" className="scroll-mt-20 border-b border-border">
-          <div className="container grid max-w-6xl gap-12 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT_ONCE}
-              transition={SPRING_SETTLE}
-            >
+        <section id="how-it-works" className="scroll-mt-20 border-b border-border bg-card">
+          <div className="container max-w-6xl py-16 sm:py-24">
+            <div className="max-w-2xl">
               <p className="mb-4 font-ui text-[11px] font-medium uppercase tracking-[0.2em] text-primary">How it works</p>
-              <h2 className="max-w-sm font-display text-4xl leading-tight sm:text-5xl">A social app with fewer moving parts.</h2>
-            </motion.div>
-            <div className="border-t border-border/80">
+              <h2 className="font-display text-4xl leading-tight sm:text-5xl text-balance">A social app with fewer moving parts.</h2>
+            </div>
+            <div className="mt-12 grid gap-4 md:grid-cols-3">
               {STEPS.map((step, idx) => (
                 <motion.div
-                  key={step.number}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  key={step.title}
+                  initial={{ y: 10 }}
+                  whileInView={{ y: 0 }}
                   viewport={VIEWPORT_ONCE}
                   transition={{ ...SPRING_SETTLE, delay: idx * 0.06 }}
-                  className="grid gap-3 border-b border-border/80 py-6 sm:grid-cols-[3rem_10rem_minmax(0,1fr)] sm:gap-5"
+                  className="flex flex-col gap-4 rounded-lg border border-border/80 bg-background p-6"
                 >
-                  <span className="font-display text-lg italic tabular-nums text-primary">{step.number}</span>
-                  <h3 className="font-ui text-sm font-medium">{step.title}</h3>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/35 bg-primary/5 text-primary">
+                    <step.icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                  <h3 className="font-display text-2xl leading-tight">{step.title}</h3>
                   <p className="font-body text-sm leading-6 text-muted-foreground">{step.body}</p>
                 </motion.div>
               ))}
@@ -348,8 +358,8 @@ export default function Landing() {
 
         <section>
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ y: 10 }}
+            whileInView={{ y: 0 }}
             viewport={VIEWPORT_ONCE}
             transition={SPRING_SETTLE}
             className="container flex max-w-6xl flex-col items-start gap-7 py-16 sm:py-20 md:flex-row md:items-center md:justify-between"
